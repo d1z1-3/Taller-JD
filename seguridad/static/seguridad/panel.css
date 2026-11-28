@@ -1,0 +1,14 @@
+* { box-sizing: border-box; }
+body { margin: 0; display: flex; font-family: system-ui, sans-serif; color: #212529; background: #f4f6f9; }
+aside { width: 250px; flex-shrink: 0; min-height: 100vh; background: #1e293b; padding: 16px; color: white; }
+aside h2 { text-align: center; }
+aside a, .pendiente { display: block; padding: 10px 12px; color: #cbd5e1; }
+.pendiente small { display: block; }
+main { min-width: 0; flex: 1; }
+header, article { background: white; box-shadow: 0 2px 4px rgb(0 0 0 / 5%); }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px 24px; }
+header strong { margin-right: auto; }
+button { background: white; border: 1px solid #b42335; color: #b42335; padding: 6px 12px; border-radius: 5px; cursor: pointer; }
+section, article { padding: 20px; }
+article { border-radius: 8px; } th, td { padding: 8px; text-align: left; }
+@media (max-width: 700px) { body { display: block; } aside { width: 100%; min-height: auto; } .pendiente { display: inline-block; } }

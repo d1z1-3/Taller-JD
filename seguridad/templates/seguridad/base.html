@@ -1,0 +1,10 @@
+{% load static %}
+<!doctype html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taller JD · Panel de gestión</title>
+<link rel="stylesheet" href="{% static 'seguridad/panel.css' %}"></head>
+<body><aside><h2>Taller JD</h2><a href="{% url 'dashboard' %}">📊 Dashboard</a>
+{% for modulo in pendientes %}<div class="pendiente">{{ modulo }} <small>Pendiente</small></div>{% endfor %}
+</aside><main><header><strong>Panel de Gestión</strong><span>Hola, {{ user.username }} ({{ user.rol }})</span>
+<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Cerrar Sesión</button></form></header>
+<section>{% block content %}{% endblock %}</section></main></body></html>

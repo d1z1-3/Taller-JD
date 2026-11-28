@@ -1,0 +1,3 @@
+{% extends 'seguridad/base.html' %}
+{% block content %}<h1>Permisos del taller</h1><article><table><thead><tr><th>Rol</th><th>Recurso</th><th>Acción</th></tr></thead>
+<tbody>{% for permiso in permisos %}<tr><td>{{ permiso.rol }}</td><td>{{ permiso.recurso }}</td><td>{{ permiso.accion }}</td></tr>{% endfor %}</tbody></table></article>{% endblock %}
