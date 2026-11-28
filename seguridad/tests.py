@@ -137,6 +137,52 @@ class AccesoTests(TestCase):
                                 for i in indices.values()))
 
 
+class EdicionUsuarioAdminTests(TestCase):
+    def setUp(self):
+        self.admin = cuenta("administrador", rol="Administrador", is_staff=True, is_superuser=True)
+        self.rol_recepcion = Rol.objects.get(nombre="Recepcionista")
+        self.client.force_login(self.admin)
+        self.url = f"/admin/seguridad/usuario/{self.admin.pk}/change/"
+        self.datos = {
+            "nombreCompleto": "Nombre editado",
+            "email": self.admin.email,
+            "rol": str(self.admin.rol_id),
+            "is_active": "on",
+            "is_staff": "on",
+            "is_superuser": "on",
+        }
+
+    def test_edicion_conserva_nombre_de_usuario_incluso_si_se_envia_por_post(self):
+        respuesta = self.client.get(self.url)
+        self.assertNotIn("username", respuesta.context["adminform"].form.fields)
+        self.assertEqual(self.client.post(self.url, {**self.datos, "username": "alterado"}).status_code, 302)
+        self.admin.refresh_from_db()
+        self.assertEqual(self.admin.username, "administrador")
+        self.assertEqual(self.admin.nombreCompleto, "Nombre editado")
+
+    def test_no_se_puede_desactivar_ni_cambiar_el_rol_del_ultimo_administrador(self):
+        mensaje = "El taller debe conservar al menos un administrador activo."
+        for campo, datos in (
+            ("is_active", {**self.datos, "is_active": ""}),
+            ("rol", {**self.datos, "rol": str(self.rol_recepcion.pk)}),
+        ):
+            with self.subTest(campo=campo):
+                respuesta = self.client.post(self.url, datos)
+                self.assertFormError(respuesta.context["adminform"].form, campo, mensaje)
+                self.admin.refresh_from_db()
+                self.assertTrue(self.admin.is_active)
+                self.assertEqual(self.admin.rol.nombre, "Administrador")
+
+    def test_se_puede_desactivar_si_queda_otro_administrador_activo(self):
+        otro_admin = cuenta("otro_admin", rol="Administrador")
+        respuesta = self.client.post(self.url, {**self.datos, "is_active": ""})
+        self.assertEqual(respuesta.status_code, 302)
+        self.admin.refresh_from_db()
+        otro_admin.refresh_from_db()
+        self.assertFalse(self.admin.is_active)
+        self.assertTrue(otro_admin.is_active)
+
+
 class ConcurrenciaTests(TransactionTestCase):
     def test_fallos_simultaneos(self):
         rol = Rol.objects.create(nombre="Prueba concurrente", descripcion="Prueba")
