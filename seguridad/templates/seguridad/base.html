@@ -6,5 +6,6 @@
 <body><aside><h2>Taller JD</h2><a href="{% url 'dashboard' %}">📊 Dashboard</a>
 {% for modulo in pendientes %}<div class="pendiente">{{ modulo }} <small>Pendiente</small></div>{% endfor %}
 </aside><main><header><strong>Panel de Gestión</strong><span>Hola, {{ user.username }} ({{ user.rol }})</span>
+<a href="{% url 'cambiar_contrasena' %}">Cambiar contraseña</a>
 <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Cerrar Sesión</button></form></header>
 <section>{% block content %}{% endblock %}</section></main></body></html>

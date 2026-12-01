@@ -2,15 +2,24 @@ import uuid
 from datetime import timedelta
 
 from django.conf import settings
-from django.contrib.auth.models import AbstractUser, UserManager
+from django.contrib.auth.models import AbstractUser
+from django.core.exceptions import ValidationError
 from django.db import models, transaction
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 
 
 class Rol(models.Model):
+    ADMINISTRADOR = "Administrador"
+    CLIENTE = "Cliente"
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     nombre = models.CharField(max_length=60, unique=True)
     descripcion = models.CharField(max_length=200)
+
+    def asignarPermiso(self, permiso):
+        permiso.rol = self
+        permiso.save()
 
     def __str__(self):
         return self.nombre
@@ -34,18 +43,17 @@ class Permiso(models.Model):
         return f"{self.rol} · {self.nombre}"
 
 
-class GestorUsuarios(UserManager):
-    def create_superuser(self, username, email=None, password=None, **extra_fields):
-        # createsuperuser entrega la clave primaria de la FK, no una instancia.
-        rol = extra_fields.get("rol")
-        if rol is not None and not isinstance(rol, Rol):
-            extra_fields["rol_id"] = extra_fields.pop("rol")
-        return super().create_superuser(username, email, password, **extra_fields)
-
-
 class Usuario(AbstractUser):
-    objects = GestorUsuarios()
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    username = models.CharField(
+        _("username"),
+        max_length=150,
+        unique=True,
+        help_text=_("Required. 150 characters or fewer. Letters, digits and @/./+/-/_ only."),
+        validators=[AbstractUser.username_validator],
+        error_messages={"unique": _("A user with that username already exists.")},
+    )
+    password = models.CharField(_("password"), max_length=128)
     email = models.EmailField("correo", unique=True)
     nombreCompleto = models.CharField(max_length=150)
     first_name = None
@@ -54,6 +62,61 @@ class Usuario(AbstractUser):
     intentosFallidos = models.PositiveIntegerField(default=0)
     bloqueadoHasta = models.DateTimeField(null=True, blank=True)
     REQUIRED_FIELDS = ["email", "nombreCompleto", "rol"]
+
+    @property
+    def estado(self) -> bool:
+        """Estado de la cuenta: activa o inactiva, según el campo de Django."""
+        return self.is_active
+
+    def registrarUsuario(self):
+        # El formulario de Django valida los datos y aplica el hash antes del alta.
+        self.save(force_insert=True)
+
+    def validarUltimoAdministrador(self, rol, activa):
+        if activa and rol.nombre == Rol.ADMINISTRADOR:
+            return
+
+        # Serializa las bajas y los cambios de rol que pueden dejar el taller sin Administrador.
+        rol_admin = Rol.objects.select_for_update().filter(nombre=Rol.ADMINISTRADOR).first()
+        if rol_admin is None:
+            return
+
+        administradores = Usuario.objects.filter(rol=rol_admin, is_active=True)
+        if administradores.filter(pk=self.pk).exists() and not administradores.exclude(pk=self.pk).exists():
+            raise ValidationError("El taller debe conservar al menos un administrador activo.")
+
+    @transaction.atomic
+    def actualizarUsuario(self, request, campos):
+        campos_editables = {"nombreCompleto", "email", "rol", "is_active", "is_staff", "is_superuser"}
+        campos_modelo = campos_editables.intersection(campos)
+        if campos_modelo:
+            self.validarUltimoAdministrador(self.rol, self.is_active)
+            self.save(update_fields=campos_modelo)
+        if campos:
+            Auditoria.registrarEvento(
+                request.user, request, "actualizarUsuario", f"Actualización de la cuenta {self.pk}"
+            )
+
+    @transaction.atomic
+    def desactivarUsuario(self, request):
+        self.validarUltimoAdministrador(self.rol, False)
+        if not Usuario.objects.filter(pk=self.pk, is_active=True).update(is_active=False):
+            raise ValidationError("La cuenta ya está inactiva.")
+
+        self.is_active = False
+        Sesion.objects.filter(usuario=self, activa=True).update(activa=False)
+        Auditoria.registrarEvento(
+            request.user, request, "desactivarUsuario", f"Desactivación de la cuenta {self.pk}"
+        )
+
+    @transaction.atomic
+    def cambiarContrasena(self, nueva_contrasena, request):
+        self.set_password(nueva_contrasena)
+        self.save(update_fields=["password"])
+        Sesion.objects.filter(usuario=self, activa=True).exclude(
+            pk=request.session.get("sesion_dominio")
+        ).update(activa=False)
+        Auditoria.registrarEvento(self, request, "cambiarContrasena", "Cambio de contraseña")
 
     @classmethod
     @transaction.atomic
@@ -64,7 +127,7 @@ class Usuario(AbstractUser):
             cls().set_password(password)
             return None
         ahora = timezone.now()
-        if not usuario.is_active or (usuario.bloqueadoHasta and usuario.bloqueadoHasta > ahora):
+        if not usuario.estado or (usuario.bloqueadoHasta and usuario.bloqueadoHasta > ahora):
             return None
         if usuario.bloqueadoHasta:
             usuario.restablecerIntentos()
@@ -114,7 +177,7 @@ class Sesion(models.Model):
     def cerrarSesion(cls, request, user, **kwargs):
         if user and cls.objects.filter(pk=request.session.get("sesion_dominio"), usuario=user,
                                        activa=True).update(activa=False):
-            Auditoria.registrarEvento(user, request)
+            Auditoria.registrarEvento(user, request, "cerrarSesion", "Fin de sesión")
 
 
 class Auditoria(models.Model):
@@ -126,6 +189,10 @@ class Auditoria(models.Model):
     direccionIP = models.GenericIPAddressField(null=True)
 
     @classmethod
-    def registrarEvento(cls, usuario, request):
-        cls.objects.create(usuario=usuario, accion="cerrarSesion", detalle="Fin de sesión",
-                           direccionIP=request.META.get("REMOTE_ADDR"))
+    def registrarEvento(cls, usuario, request, accion, detalle):
+        cls.objects.create(
+            usuario=usuario,
+            accion=accion,
+            detalle=detalle,
+            direccionIP=request.META.get("REMOTE_ADDR"),
+        )

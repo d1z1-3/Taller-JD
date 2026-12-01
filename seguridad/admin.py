@@ -1,6 +1,10 @@
-from django.contrib import admin
+from django.contrib import admin, messages
 from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.forms import UserChangeForm
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.http import Http404, HttpResponseNotAllowed
+from django.shortcuts import redirect, render
+from django.urls import path
 
 from .models import Permiso, Rol, Usuario
 
@@ -11,30 +15,21 @@ class UsuarioCambioForm(UserChangeForm):
 
     def clean(self):
         datos = super().clean()
-        rol_nuevo = datos.get("rol")
-        if self.instance._state.adding or rol_nuevo is None or "is_active" not in datos:
-            return datos
-
-        if datos["is_active"] and rol_nuevo.nombre == "Administrador":
-            return datos
-
-        # Django Admin conserva este bloqueo hasta terminar de guardar el cambio.
-        rol_admin = Rol.objects.select_for_update().filter(nombre="Administrador").first()
-        if rol_admin is None:
-            return datos
-
-        administradores_activos = Usuario.objects.filter(rol=rol_admin, is_active=True)
-        es_administrador_activo = administradores_activos.filter(pk=self.instance.pk).exists()
-        if es_administrador_activo and not administradores_activos.exclude(pk=self.instance.pk).exists():
-            campo = "is_active" if not datos["is_active"] else "rol"
-            self.add_error(campo, "El taller debe conservar al menos un administrador activo.")
-
+        rol = datos.get("rol")
+        if rol is not None and rol.pk != self.instance.rol_id:
+            try:
+                self.instance.validarUltimoAdministrador(
+                    rol, datos.get("is_active", self.instance.is_active)
+                )
+            except ValidationError as error:
+                self.add_error("rol", error)
         return datos
 
 
 @admin.register(Usuario)
 class UsuarioAdmin(UserAdmin):
     form = UsuarioCambioForm
+    change_form_template = "seguridad/admin/editar_usuario.html"
     list_display = ("username", "nombreCompleto", "rol", "is_active", "is_staff")
     ordering = ("username",)
     search_fields = ("username", "email", "nombreCompleto")
@@ -51,19 +46,84 @@ class UsuarioAdmin(UserAdmin):
 
     def get_readonly_fields(self, request, obj=None):
         campos = super().get_readonly_fields(request, obj)
-        if obj is not None:
-            return (*campos, "username")
-        return campos
+        if obj is None:
+            return campos
+        if obj.is_active:
+            return (*campos, "username", "is_active")
+        return (*campos, "username")
 
     def has_change_permission(self, request, obj=None):
-        return request.user.is_superuser
+        usuario = request.user
+        return usuario.is_superuser and usuario.rol.nombre == Rol.ADMINISTRADOR
 
     def has_add_permission(self, request):
-        return request.user.is_superuser
+        return self.has_change_permission(request)
+
+    def has_view_permission(self, request, obj=None):
+        return self.has_change_permission(request, obj)
+
+    def has_module_permission(self, request):
+        return self.has_change_permission(request)
 
     def has_delete_permission(self, request, obj=None):
         return False
 
+    def save_model(self, request, obj, form, change):
+        if change:
+            obj.actualizarUsuario(request, form.changed_data)
+        else:
+            obj.registrarUsuario()
 
-admin.site.register(Rol)
-admin.site.register(Permiso)
+    def get_urls(self):
+        return [
+            path(
+                "<uuid:usuario_id>/desactivar/",
+                self.admin_site.admin_view(self.confirmar_desactivacion),
+                name="seguridad_usuario_desactivar",
+            ),
+            *super().get_urls(),
+        ]
+
+    def confirmar_desactivacion(self, request, usuario_id):
+        if request.method not in ("GET", "POST"):
+            return HttpResponseNotAllowed(["GET", "POST"])
+        if not self.has_change_permission(request):
+            raise PermissionDenied
+        usuario = self.get_object(request, str(usuario_id))
+        if usuario is None:
+            raise Http404
+
+        if not usuario.is_active:
+            self.message_user(request, "La cuenta ya está inactiva.", messages.WARNING)
+            return redirect("admin:seguridad_usuario_change", usuario.pk)
+
+        if request.method == "POST":
+            try:
+                usuario.desactivarUsuario(request)
+            except ValidationError as error:
+                self.message_user(request, error.messages[0], messages.ERROR)
+            else:
+                self.log_change(request, usuario, "Cuenta desactivada.")
+                self.message_user(request, "Cuenta desactivada.", messages.SUCCESS)
+            return redirect("admin:seguridad_usuario_change", usuario.pk)
+
+        return render(request, "seguridad/admin/desactivar_usuario.html", {
+            **self.admin_site.each_context(request),
+            "opts": self.model._meta,
+            "title": "Desactivar usuario",
+            "usuario": usuario,
+        })
+
+
+@admin.register(Rol)
+class RolAdmin(admin.ModelAdmin):
+    def get_readonly_fields(self, request, obj=None):
+        if obj and obj.nombre in {Rol.ADMINISTRADOR, Rol.CLIENTE}:
+            return ("nombre",)
+        return super().get_readonly_fields(request, obj)
+
+
+@admin.register(Permiso)
+class PermisoAdmin(admin.ModelAdmin):
+    def save_model(self, request, obj, form, change):
+        obj.rol.asignarPermiso(obj)

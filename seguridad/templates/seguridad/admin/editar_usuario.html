@@ -1,0 +1,8 @@
+{% extends "admin/change_form.html" %}
+
+{% block object-tools-items %}
+{{ block.super }}
+{% if original.is_active and has_change_permission %}
+  <li><a href="{% url 'admin:seguridad_usuario_desactivar' original.pk %}">Desactivar</a></li>
+{% endif %}
+{% endblock %}

@@ -4,7 +4,7 @@ Aplicación Django del taller automotriz. La entrega docente comprende configura
 
 ## Instalación y demo en Windows
 
-Usar la rama local `taller-sprint1`. Para demostrarla desde un clon limpio antes de publicarla, clonar el repositorio **local** donde existe la rama con `git clone --branch taller-sprint1 --single-branch "<ruta del repo local>" taller-demo`. En el directorio del clon, con Python 3.12 y una base PostgreSQL vacía de desarrollo:
+Desde el directorio del proyecto, preparar Python 3.12 y una base PostgreSQL de desarrollo. En Windows, una terminal nueva de VS Code toma el entorno virtual del proyecto.
 
 ```powershell
 py -3.12 -m venv .venv
@@ -25,17 +25,40 @@ En `.env`, definir una clave aleatoria privada y la URL de la base de desarrollo
 
 ```powershell
 .\.venv\Scripts\python manage.py migrate
-.\.venv\Scripts\python manage.py shell -c "from seguridad.models import Rol; print(list(Rol.objects.values_list('nombre','pk')))"
-.\.venv\Scripts\python manage.py createsuperuser
+.\.venv\Scripts\python manage.py shell
+```
+
+Con la base vacía ya migrada, crear el primer administrador desde la consola de Django con un rol explícito. En una base que ya tiene administrador, usar esa cuenta.
+
+```python
+from getpass import getpass
+from django.contrib.auth.password_validation import validate_password
+from seguridad.models import Rol, Usuario
+
+datos = {
+    "username": input("Usuario: "),
+    "email": input("Correo: "),
+    "nombreCompleto": input("Nombre completo: "),
+    "rol": Rol.objects.get(nombre=Rol.ADMINISTRADOR),
+}
+clave = getpass("Contraseña: ")
+validate_password(clave, Usuario(**datos))
+Usuario.objects.create_superuser(password=clave, **datos)
+exit()
+```
+
+```powershell
 .\.venv\Scripts\python manage.py runserver
 ```
 
-En el campo Rol de `createsuperuser`, introducir el UUID de Administrador obtenido en el paso anterior. La migración de datos crea los tres roles iniciales y cuatro permisos. Entrar en `/admin/` para crear una cuenta por rol con datos ficticios. Una cuenta creada desde el alta de Usuario tiene permisos comerciales según su rol; el acceso staff se concede por separado desde la edición.
+Entrar en `/admin/` como Administrador del taller con privilegios de superusuario. Para la demostración de Cliente, crear una cuenta ficticia con rol **Cliente**. La migración carga ese rol con el permiso para ver el dashboard. Conceder un rol del taller y conceder acceso técnico al admin son operaciones distintas.
 
 1. Abrir `/dashboard/` en una ventana privada. Aparece el formulario en `/login/` y se conserva el destino.
-2. Comparar Administrador con Recepcionista y Mecánico. Cada rol presenta su descripción. El administrador comercial puede consultar los permisos efectivos en `/dashboard/permisos/`. Para los otros dos roles iniciales esa URL devuelve 403.
+2. Comparar Administrador con Recepcionista y Mecánico. Cada rol presenta su descripción. El administrador comercial puede consultar los permisos efectivos en `/dashboard/permisos/`. Para Recepcionista, Mecánico y Cliente esa URL devuelve 403.
 3. Probar tres contraseñas incorrectas con una cuenta de demo. La clave correcta también se rechaza durante el bloqueo. El plazo por defecto es 15 minutos, configurable con `BLOQUEO_MINUTOS`.
 4. Cerrar sesión desde el dashboard y volver a pedir la URL protegida. Consultar el evento con `python manage.py shell -c "from seguridad.models import Auditoria; print(list(Auditoria.objects.values_list('accion','fechaHora')))"` usando el entorno virtual.
+5. En **Usuarios**, crear y editar una cuenta ficticia. El nombre de usuario se conserva después del alta. Para darla de baja, usar **Desactivar** y confirmar. La edición y la desactivación dejan un evento en `Auditoria`.
+6. Entrar al dashboard como **Cliente**. El menú muestra **Mis citas** y **Mis vehículos** como pendientes. El cambio de contraseña desde el dashboard pide la contraseña actual, la nueva y su confirmación.
 
 ## Arquitectura MVC con convenciones Django
 
@@ -51,7 +74,7 @@ En el campo Rol de `createsuperuser`, introducir el UUID de Administrador obteni
 
 **Ciclo de vida.** La sesión nativa y la de dominio reciben el mismo vencimiento fijo. La sesión nativa contiene el UUID del registro de dominio. Ante cada petición autenticada se comprueban usuario, vigencia y estado. El cierre por POST invalida la sesión nativa y registra el cierre una vez. Programar periódicamente `python manage.py expirar_sesiones` para materializar `activa=False` en registros vencidos por inactividad y limpiar sesiones nativas caducadas. El acceso vence por fecha aunque la limpieza esté pendiente.
 
-**Permisos.** Rol → Permiso es la fuente de acceso comercial. Staff, superusuario, grupos y permisos nativos gobiernan Django Admin. La gestión de cuentas está reservada al superusuario; los técnicos con permisos específicos pueden gestionar roles y reglas comerciales en Admin. Conceder un rol del taller no activa staff.
+**Permisos.** Rol → Permiso es la fuente de acceso comercial. Staff, superusuario, grupos y permisos nativos gobiernan Django Admin. La gestión de cuentas exige el rol Administrador y privilegios de superusuario; los técnicos con permisos específicos pueden gestionar roles y reglas comerciales en Admin. Conceder un rol del taller no activa staff.
 
 ## Pruebas
 

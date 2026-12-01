@@ -3,9 +3,11 @@ from datetime import timedelta
 from threading import Barrier
 from uuid import UUID
 
+from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.db import IntegrityError, connection, connections, transaction
-from django.test import TestCase, TransactionTestCase
+from django.test import Client, TestCase, TransactionTestCase, skipUnlessDBFeature
+from django.test.client import RequestFactory
 from django.utils import timezone
 from .models import Auditoria, Permiso, Rol, Sesion, Usuario
 
@@ -111,6 +113,7 @@ class AccesoTests(TestCase):
 
     def test_admin_prepara_cuenta(self):
         self.usuario.is_staff = self.usuario.is_superuser = True
+        self.usuario.rol = Rol.objects.get(nombre=Rol.ADMINISTRADOR)
         self.usuario.save()
         self.assertEqual(self.client.post("/admin/login/", self.datos).status_code, 302)
         self.assertEqual(self.client.get("/admin/").status_code, 200)
@@ -162,25 +165,114 @@ class EdicionUsuarioAdminTests(TestCase):
 
     def test_no_se_puede_desactivar_ni_cambiar_el_rol_del_ultimo_administrador(self):
         mensaje = "El taller debe conservar al menos un administrador activo."
+        respuesta = self.client.post(self.url, {**self.datos, "rol": str(self.rol_recepcion.pk)})
+        self.assertFormError(respuesta.context["adminform"].form, "rol", mensaje)
+
+        url_baja = self.url.replace("/change/", "/desactivar/")
+        respuesta = self.client.post(url_baja, follow=True)
+        self.assertContains(respuesta, mensaje)
+        self.admin.refresh_from_db()
+        self.assertTrue(self.admin.is_active)
+        self.assertEqual(self.admin.rol.nombre, Rol.ADMINISTRADOR)
+        self.assertFalse(Auditoria.objects.exists())
+
+    def test_desactivacion_confirmada_conserva_historial_y_registra_el_evento(self):
+        usuario = cuenta("otra_admin", rol=Rol.ADMINISTRADOR)
+        otro_navegador = Client()
+        otro_navegador.force_login(usuario)
+        url = f"/admin/seguridad/usuario/{usuario.pk}/desactivar/"
+        self.assertContains(self.client.get(url), "Confirmar desactivación")
+        usuario.refresh_from_db()
+        self.assertTrue(usuario.is_active)
+
+        respuesta = self.client.post(url)
+        self.assertEqual(respuesta.status_code, 302)
+        usuario.refresh_from_db()
+        self.assertFalse(usuario.is_active)
+        self.assertTrue(Sesion.objects.filter(usuario=usuario, activa=False).exists())
+        self.assertRedirects(otro_navegador.get("/dashboard/"), "/login/?next=/dashboard/")
+        evento = Auditoria.objects.get(accion="desactivarUsuario")
+        self.assertEqual(evento.usuario, self.admin)
+        self.assertIn(str(usuario.pk), evento.detalle)
+
+        self.assertContains(self.client.post(url, follow=True), "La cuenta ya está inactiva.")
+        self.assertEqual(Auditoria.objects.filter(accion="desactivarUsuario").count(), 1)
+
+    def test_actualizacion_registra_auditoria_y_rechaza_correo_duplicado(self):
+        otra = cuenta("otra")
+        error = self.client.post(self.url, {**self.datos, "email": otra.email})
+        self.assertTrue(error.context["adminform"].form.errors["email"])
+        self.assertFalse(Auditoria.objects.exists())
+
+        self.assertEqual(self.client.post(self.url, self.datos).status_code, 302)
+        evento = Auditoria.objects.get(accion="actualizarUsuario")
+        self.assertEqual(evento.usuario, self.admin)
+        self.assertIn(str(self.admin.pk), evento.detalle)
+
+    def test_superusuario_sin_rol_administrador_no_puede_gestionar_cuentas(self):
+        otro = cuenta("otro_staff", is_staff=True, is_superuser=True)
+        self.client.force_login(otro)
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+        self.assertEqual(self.client.get("/admin/seguridad/usuario/add/").status_code, 403)
+        self.assertEqual(self.client.post(self.url.replace("/change/", "/desactivar/")).status_code, 403)
+
+    def test_asignar_permiso_desde_el_panel_lo_vincula_al_rol(self):
+        datos = {"rol": self.rol_recepcion.pk, "nombre": "Ver citas", "recurso": "citas", "accion": "ver"}
+        self.assertEqual(self.client.post("/admin/seguridad/permiso/add/", datos).status_code, 302)
+        self.assertTrue(self.rol_recepcion.permisos.filter(recurso="citas", accion="ver").exists())
+
+
+class CuentaClienteTests(TestCase):
+    def test_cliente_entra_al_dashboard_y_solo_ve_sus_modulos_pendientes(self):
+        usuario = cuenta("cliente", rol=Rol.CLIENTE)
+        respuesta = self.client.post("/login/", {"username": usuario.username, "password": "ClaveEjemplo987"})
+        self.assertRedirects(respuesta, "/dashboard/")
+        panel = self.client.get("/dashboard/")
+        for nombre in ("Mis citas", "Mis vehículos"):
+            self.assertContains(
+                panel, f'<div class="pendiente">{nombre} <small>Pendiente</small></div>', html=True
+            )
+        self.assertNotContains(panel, "Inventario")
+        self.assertNotContains(panel, "Consultar permisos del taller")
+        self.assertEqual(self.client.get("/dashboard/permisos/").status_code, 403)
+        self.assertEqual(self.client.get("/admin/").status_code, 302)
+
+
+class CambioContrasenaTests(TestCase):
+    def setUp(self):
+        self.usuario = cuenta()
+        self.client.force_login(self.usuario)
+        self.url = "/perfil/contrasena/"
+        self.datos = {
+            "old_password": "ClaveEjemplo987",
+            "new_password1": "NuevaClaveDemo8!?G",
+            "new_password2": "NuevaClaveDemo8!?G",
+        }
+
+    def test_rechaza_clave_actual_incorrecta_confirmacion_o_politica_invalida(self):
         for campo, datos in (
-            ("is_active", {**self.datos, "is_active": ""}),
-            ("rol", {**self.datos, "rol": str(self.rol_recepcion.pk)}),
+            ("old_password", {**self.datos, "old_password": "incorrecta"}),
+            ("new_password2", {**self.datos, "new_password2": "diferente"}),
+            ("new_password2", {**self.datos, "new_password1": "123", "new_password2": "123"}),
         ):
             with self.subTest(campo=campo):
                 respuesta = self.client.post(self.url, datos)
-                self.assertFormError(respuesta.context["adminform"].form, campo, mensaje)
-                self.admin.refresh_from_db()
-                self.assertTrue(self.admin.is_active)
-                self.assertEqual(self.admin.rol.nombre, "Administrador")
+                self.assertTrue(respuesta.context["form"].errors[campo])
+        self.usuario.refresh_from_db()
+        self.assertTrue(self.usuario.check_password(self.datos["old_password"]))
+        self.assertFalse(Auditoria.objects.filter(accion="cambiarContrasena").exists())
 
-    def test_se_puede_desactivar_si_queda_otro_administrador_activo(self):
-        otro_admin = cuenta("otro_admin", rol="Administrador")
-        respuesta = self.client.post(self.url, {**self.datos, "is_active": ""})
-        self.assertEqual(respuesta.status_code, 302)
-        self.admin.refresh_from_db()
-        otro_admin.refresh_from_db()
-        self.assertFalse(self.admin.is_active)
-        self.assertTrue(otro_admin.is_active)
+    def test_cambiar_contrasena_audita_y_conserva_solo_la_sesion_actual(self):
+        otro_navegador = Client()
+        otro_navegador.force_login(self.usuario)
+        self.assertRedirects(self.client.post(self.url, self.datos), "/dashboard/")
+        self.usuario.refresh_from_db()
+        self.assertTrue(self.usuario.check_password(self.datos["new_password1"]))
+        self.assertFalse(self.usuario.check_password(self.datos["old_password"]))
+        self.assertEqual(Sesion.objects.filter(usuario=self.usuario, activa=True).count(), 1)
+        self.assertRedirects(otro_navegador.get("/dashboard/"), "/login/?next=/dashboard/")
+        evento = Auditoria.objects.get(usuario=self.usuario, accion="cambiarContrasena")
+        self.assertNotIn(self.datos["new_password1"], evento.detalle)
 
 
 class ConcurrenciaTests(TransactionTestCase):
@@ -201,3 +293,29 @@ class ConcurrenciaTests(TransactionTestCase):
         usuario.refresh_from_db()
         self.assertEqual(usuario.intentosFallidos, 3)
         self.assertIsNotNone(usuario.bloqueadoHasta)
+
+    @skipUnlessDBFeature("has_select_for_update")
+    def test_dos_bajas_simultaneas_conservan_un_administrador(self):
+        Rol.objects.get_or_create(nombre=Rol.ADMINISTRADOR, defaults={"descripcion": "Administrador"})
+        usuarios = [cuenta(f"admin_{i}", rol=Rol.ADMINISTRADOR) for i in range(2)]
+        barrera = Barrier(2)
+
+        def desactivar(usuario_id):
+            try:
+                usuario = Usuario.objects.get(pk=usuario_id)
+                request = RequestFactory().post("/")
+                request.user = usuario
+                barrera.wait(timeout=10)
+                try:
+                    usuario.desactivarUsuario(request)
+                except ValidationError:
+                    return False
+                return True
+            finally:
+                connections.close_all()
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            resultados = list(pool.map(desactivar, [u.pk for u in usuarios]))
+        self.assertCountEqual(resultados, [True, False])
+        self.assertEqual(Usuario.objects.filter(rol__nombre=Rol.ADMINISTRADOR, is_active=True).count(), 1)
+        self.assertEqual(Auditoria.objects.filter(accion="desactivarUsuario").count(), 1)

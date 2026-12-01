@@ -1,0 +1,11 @@
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+<p>¿Confirmas que quieres desactivar a <strong>{{ usuario.username }}</strong>?</p>
+<p>La cuenta perderá el acceso y conservará su historial.</p>
+<form method="post">
+  {% csrf_token %}
+  <input type="submit" value="Confirmar desactivación">
+  <a href="{% url 'admin:seguridad_usuario_change' usuario.pk %}">Cancelar</a>
+</form>
+{% endblock %}

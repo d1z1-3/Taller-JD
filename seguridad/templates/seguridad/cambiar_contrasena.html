@@ -1,0 +1,10 @@
+{% extends 'seguridad/base.html' %}
+
+{% block content %}
+<h1>Cambiar contraseña</h1>
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit">Guardar contraseña</button>
+</form>
+{% endblock %}
