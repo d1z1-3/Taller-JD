@@ -9,7 +9,16 @@ Usar la rama local `taller-sprint1`. Para demostrarla desde un clon limpio antes
 ```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\python -m pip install -r requirements.txt
-Copy-Item .env.example .env
+```
+
+Si todavía no existe `.env`, crearlo en la raíz del proyecto con estas variables de ejemplo.
+
+```dotenv
+DJANGO_SECRET_KEY=replace-with-a-random-local-secret
+DATABASE_URL=postgresql://demo:example@127.0.0.1:5432/taller_desarrollo
+DJANGO_DEBUG=1
+DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1
+BLOQUEO_MINUTOS=15
 ```
 
 En `.env`, definir una clave aleatoria privada y la URL de la base de desarrollo. Para generar una clave se puede usar `.\.venv\Scripts\python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"`. En Supabase, usar el URI PostgreSQL del **proyecto separado de desarrollo**, con su contraseña codificada como componente URL y `sslmode=require`. Django gestiona las cuentas. El proyecto de producción de la beta tiene tablas y claves diferentes.
