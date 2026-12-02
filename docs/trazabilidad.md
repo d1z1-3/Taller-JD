@@ -6,7 +6,7 @@ Los métodos de dominio de la tabla están en `seguridad/models.py`. Las rutas e
 
 | RF/CU y regla | Operación de clases → símbolo ejecutado | Entrada y persistencia real | Prueba automatizada y resultado |
 |---|---|---|---|
-| 008 · validar identidad y estado | Usuario.autenticar → método homónimo; Django AuthenticationForm → AccesoTaller.authenticate | POST /login/ y /admin/login/; usuario.username, password, is_active | test_clave_invalida_inactivo_y_reinicio y test_admin_prepara_cuenta · pasan |
+| 008 · validar identidad y estado | Usuario.autenticar → método homónimo; Django AuthenticationForm → AccesoTaller.authenticate | POST /login/ y /admin/login/; usuario.username, password, estado (columna is_active) | test_clave_invalida_inactivo_y_reinicio y test_admin_prepara_cuenta · pasan |
 | 008 · tercer fallo, plazo y reinicio | Usuario.registrarIntentoFallido → bloquearUsuario; restablecerIntentos al vencer o acertar | usuario.intentosFallidos y bloqueadoHasta nullable; transacción y SELECT FOR UPDATE en PostgreSQL | test_bloqueo_admin_y_expiracion y test_fallos_simultaneos · pasan |
 | 008 · iniciar y llegar al panel por rol | Sesion.iniciarSesion en señal user_logged_in; seguridad.views.dashboard | django_session y sesion.usuarioId, fechaInicio, fechaExpiracion, activa; panel y acceso real según permisos | test_login_next_y_permisos y test_cierre_y_auditoria · pasan |
 | 009 · exigir sesión y comprobar destino directo o next | Sesion.validarSesion en middleware ValidarSesion; Permiso.controlarAccesoPorRol en ambas vistas | GET /dashboard/ y /dashboard/permisos/; usuario.rolId y permiso(rolId,recurso,accion) único | test_login_next_y_permisos y test_staff_limitado · pasan |
@@ -24,7 +24,7 @@ Los métodos de dominio de la tabla están en `seguridad/models.py`. Las rutas e
 | Plano | Python y columna física | Comportamiento |
 |---|---|---|
 | Usuario.id, nombreUsuario, nombreCompleto, correo | Usuario.id → id UUID; username → username UQ; nombreCompleto → nombreCompleto; email → email UQ | El identificador de login y el correo tienen restricciones independientes. |
-| Usuario.hashContrasena, estado | Usuario.password → password; Usuario.is_active → is_active | Django guarda un hash con sal; check_password verifica la clave. Inactivo impide login. El bloqueo temporal usa otra columna. |
+| Usuario.hashContrasena, estado | Usuario.password → password; Usuario.estado → is_active | Django guarda un hash con sal; check_password verifica la clave. Inactivo impide login. Django consulta la propiedad de compatibilidad is_active. El bloqueo temporal usa otra columna. |
 | Usuario.rolId; Rol.id/nombre/descripcion | Usuario.rol → rolId FK; Rol conserva los tres nombres | Un único rol efectivo por cuenta. PROTECT impide borrar el rol de un usuario existente. |
 | Rol.asignarPermiso; Permiso.id/nombre/recurso/accion y rolId | PermisoAdmin llama a `Rol.asignarPermiso` para guardar la FK; controlarAccesoPorRol consulta esas filas | La edición de permisos se refleja en la siguiente petición. El UUID distingue reglas; el mismo recurso/acción no se duplica para un rol. |
 | Sesion.id y FK Usuario | Sesion.id UUID, Sesion.usuario → usuarioId; django_session.session_data contiene sesion_dominio | Preserva la FK y el historial, y delega la cookie, rotación e invalidación en Django. |

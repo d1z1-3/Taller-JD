@@ -56,6 +56,7 @@ class Usuario(AbstractUser):
     password = models.CharField(_("password"), max_length=128)
     email = models.EmailField("correo", unique=True)
     nombreCompleto = models.CharField(max_length=150)
+    estado = models.BooleanField("cuenta activa", default=True, db_column="is_active")
     first_name = None
     last_name = None
     rol = models.ForeignKey(Rol, on_delete=models.PROTECT, db_column="rolId")
@@ -64,9 +65,13 @@ class Usuario(AbstractUser):
     REQUIRED_FIELDS = ["email", "nombreCompleto", "rol"]
 
     @property
-    def estado(self) -> bool:
-        """Estado de la cuenta: activa o inactiva, según el campo de Django."""
-        return self.is_active
+    def is_active(self) -> bool:
+        """Interfaz de Django para el estado de la cuenta."""
+        return self.estado
+
+    @is_active.setter
+    def is_active(self, activa: bool) -> None:
+        self.estado = activa
 
     def registrarUsuario(self):
         # El formulario de Django valida los datos y aplica el hash antes del alta.
@@ -81,16 +86,16 @@ class Usuario(AbstractUser):
         if rol_admin is None:
             return
 
-        administradores = Usuario.objects.filter(rol=rol_admin, is_active=True)
+        administradores = Usuario.objects.filter(rol=rol_admin, estado=True)
         if administradores.filter(pk=self.pk).exists() and not administradores.exclude(pk=self.pk).exists():
             raise ValidationError("El taller debe conservar al menos un administrador activo.")
 
     @transaction.atomic
     def actualizarUsuario(self, request, campos):
-        campos_editables = {"nombreCompleto", "email", "rol", "is_active", "is_staff", "is_superuser"}
+        campos_editables = {"nombreCompleto", "email", "rol", "estado", "is_staff", "is_superuser"}
         campos_modelo = campos_editables.intersection(campos)
         if campos_modelo:
-            self.validarUltimoAdministrador(self.rol, self.is_active)
+            self.validarUltimoAdministrador(self.rol, self.estado)
             self.save(update_fields=campos_modelo)
         if campos:
             Auditoria.registrarEvento(
@@ -100,10 +105,10 @@ class Usuario(AbstractUser):
     @transaction.atomic
     def desactivarUsuario(self, request):
         self.validarUltimoAdministrador(self.rol, False)
-        if not Usuario.objects.filter(pk=self.pk, is_active=True).update(is_active=False):
+        if not Usuario.objects.filter(pk=self.pk, estado=True).update(estado=False):
             raise ValidationError("La cuenta ya está inactiva.")
 
-        self.is_active = False
+        self.estado = False
         Sesion.objects.filter(usuario=self, activa=True).update(activa=False)
         Auditoria.registrarEvento(
             request.user, request, "desactivarUsuario", f"Desactivación de la cuenta {self.pk}"

@@ -19,7 +19,7 @@ class UsuarioCambioForm(UserChangeForm):
         if rol is not None and rol.pk != self.instance.rol_id:
             try:
                 self.instance.validarUltimoAdministrador(
-                    rol, datos.get("is_active", self.instance.is_active)
+                    rol, datos.get("estado", self.instance.estado)
                 )
             except ValidationError as error:
                 self.add_error("rol", error)
@@ -30,14 +30,15 @@ class UsuarioCambioForm(UserChangeForm):
 class UsuarioAdmin(UserAdmin):
     form = UsuarioCambioForm
     change_form_template = "seguridad/admin/editar_usuario.html"
-    list_display = ("username", "nombreCompleto", "rol", "is_active", "is_staff")
+    list_display = ("username", "nombreCompleto", "rol", "estado", "is_staff")
+    list_filter = ("is_staff", "is_superuser", "estado", "groups")
     ordering = ("username",)
     search_fields = ("username", "email", "nombreCompleto")
     filter_horizontal = ("groups", "user_permissions")
     readonly_fields = ("last_login", "intentosFallidos", "bloqueadoHasta")
     fieldsets = (
         (None, {"fields": ("username", "password")}),
-        ("Cuenta del taller", {"fields": ("nombreCompleto", "email", "rol", "is_active")}),
+        ("Cuenta del taller", {"fields": ("nombreCompleto", "email", "rol", "estado")}),
         ("Acceso técnico", {"fields": ("is_staff", "is_superuser", "groups", "user_permissions")}),
         ("Actividad", {"fields": ("last_login", "intentosFallidos", "bloqueadoHasta")}),
     )
@@ -48,8 +49,8 @@ class UsuarioAdmin(UserAdmin):
         campos = super().get_readonly_fields(request, obj)
         if obj is None:
             return campos
-        if obj.is_active:
-            return (*campos, "username", "is_active")
+        if obj.estado:
+            return (*campos, "username", "estado")
         return (*campos, "username")
 
     def has_change_permission(self, request, obj=None):
@@ -93,7 +94,7 @@ class UsuarioAdmin(UserAdmin):
         if usuario is None:
             raise Http404
 
-        if not usuario.is_active:
+        if not usuario.estado:
             self.message_user(request, "La cuenta ya está inactiva.", messages.WARNING)
             return redirect("admin:seguridad_usuario_change", usuario.pk)
 

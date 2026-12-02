@@ -4,6 +4,6 @@
 <p>{{ user.rol.descripcion }}</p>
 <article><h2>Accesos disponibles</h2>
 {% if puede_ver_permisos %}<p><a href="{% url 'permisos' %}">Consultar permisos del taller</a></p>{% endif %}
-{% if user.is_active and user.is_staff %}<p><a href="{% url 'admin:index' %}">Administración de Django</a></p>{% endif %}
+{% if user.estado and user.is_staff %}<p><a href="{% url 'admin:index' %}">Administración de Django</a></p>{% endif %}
 {% if not puede_ver_permisos and not user.is_staff %}<p>Tu acceso habilitado es la consulta de este panel.</p>{% endif %}
 </article>{% endblock %}

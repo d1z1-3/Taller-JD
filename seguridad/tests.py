@@ -65,8 +65,9 @@ class AccesoTests(TestCase):
         self.usuario.refresh_from_db()
         self.assertEqual(self.usuario.intentosFallidos, 0)
         self.client.post("/logout/")
-        self.usuario.is_active = False
-        self.usuario.save()
+        self.usuario.estado = False
+        self.usuario.save(update_fields=["estado"])
+        self.assertFalse(self.usuario.is_active)
         self.assertEqual(self.entrar().status_code, 200)
         self.assertNotIn("_auth_user_id", self.client.session)
 
@@ -125,6 +126,7 @@ class AccesoTests(TestCase):
         self.assertTrue(Usuario.objects.get(username="nueva").check_password(datos["password1"]))
 
     def test_esquema(self):
+        self.assertEqual(Usuario._meta.get_field("estado").column, "is_active")
         self.assertIsInstance(self.usuario.pk, UUID)
         self.assertIsNone(self.usuario.bloqueadoHasta)
         for campo in ("email", "username"):
@@ -150,7 +152,7 @@ class EdicionUsuarioAdminTests(TestCase):
             "nombreCompleto": "Nombre editado",
             "email": self.admin.email,
             "rol": str(self.admin.rol_id),
-            "is_active": "on",
+            "estado": "on",
             "is_staff": "on",
             "is_superuser": "on",
         }
@@ -172,7 +174,7 @@ class EdicionUsuarioAdminTests(TestCase):
         respuesta = self.client.post(url_baja, follow=True)
         self.assertContains(respuesta, mensaje)
         self.admin.refresh_from_db()
-        self.assertTrue(self.admin.is_active)
+        self.assertTrue(self.admin.estado)
         self.assertEqual(self.admin.rol.nombre, Rol.ADMINISTRADOR)
         self.assertFalse(Auditoria.objects.exists())
 
@@ -183,12 +185,12 @@ class EdicionUsuarioAdminTests(TestCase):
         url = f"/admin/seguridad/usuario/{usuario.pk}/desactivar/"
         self.assertContains(self.client.get(url), "Confirmar desactivación")
         usuario.refresh_from_db()
-        self.assertTrue(usuario.is_active)
+        self.assertTrue(usuario.estado)
 
         respuesta = self.client.post(url)
         self.assertEqual(respuesta.status_code, 302)
         usuario.refresh_from_db()
-        self.assertFalse(usuario.is_active)
+        self.assertFalse(usuario.estado)
         self.assertTrue(Sesion.objects.filter(usuario=usuario, activa=False).exists())
         self.assertRedirects(otro_navegador.get("/dashboard/"), "/login/?next=/dashboard/")
         evento = Auditoria.objects.get(accion="desactivarUsuario")
@@ -317,5 +319,5 @@ class ConcurrenciaTests(TransactionTestCase):
         with ThreadPoolExecutor(max_workers=2) as pool:
             resultados = list(pool.map(desactivar, [u.pk for u in usuarios]))
         self.assertCountEqual(resultados, [True, False])
-        self.assertEqual(Usuario.objects.filter(rol__nombre=Rol.ADMINISTRADOR, is_active=True).count(), 1)
+        self.assertEqual(Usuario.objects.filter(rol__nombre=Rol.ADMINISTRADOR, estado=True).count(), 1)
         self.assertEqual(Auditoria.objects.filter(accion="desactivarUsuario").count(), 1)
