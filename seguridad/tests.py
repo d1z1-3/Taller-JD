@@ -1,10 +1,13 @@
+import os
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
+from io import StringIO
 from threading import Barrier
-from uuid import UUID
+from unittest.mock import Mock, patch
+from uuid import UUID, uuid4
 
 from django.core.exceptions import ValidationError
-from django.core.management import call_command
+from django.core.management import CommandError, call_command
 from django.db import IntegrityError, connection, connections, transaction
 from django.test import Client, TestCase, TransactionTestCase, skipUnlessDBFeature
 from django.test.client import RequestFactory
@@ -140,6 +143,56 @@ class AccesoTests(TestCase):
                 indices = connection.introspection.get_constraints(cursor, modelo._meta.db_table)
             self.assertTrue(any(i["columns"] == [campo] and i["foreign_key"] == (destino._meta.db_table, "id")
                                 for i in indices.values()))
+
+
+class CrearSuperusuarioTests(TestCase):
+    def test_corrige_rol_y_repite_la_contrasena_antes_de_crear_la_cuenta(self):
+        rol = Rol.objects.get(nombre=Rol.ADMINISTRADOR)
+        clave = "Prueba-Robusta_94!"
+        datos = ["super_demo", "super@example.test", "Administrador de prueba", str(uuid4()), str(rol.pk)]
+        contrasenas = ["123", "123", clave, "confirmación distinta", clave, clave]
+        salida = StringIO()
+        errores = StringIO()
+
+        with (
+            patch("builtins.input", side_effect=datos),
+            patch("seguridad.management.commands.createsuperuser.getpass", side_effect=contrasenas) as pedir,
+        ):
+            call_command("createsuperuser", stdin=Mock(isatty=Mock(return_value=True)),
+                         stdout=salida, stderr=errores)
+
+        cuenta = Usuario.objects.get(username="super_demo")
+        self.assertEqual(cuenta.rol, rol)
+        self.assertTrue(cuenta.is_staff and cuenta.is_superuser and cuenta.estado)
+        self.assertTrue(cuenta.check_password(clave))
+        self.assertEqual(pedir.call_count, 6)
+        self.assertIn("El rol indicado no existe", errores.getvalue())
+        self.assertIn("Las contraseñas no coinciden", errores.getvalue())
+        self.assertIn("Superusuario creado correctamente", salida.getvalue())
+        respuesta = self.client.post("/admin/login/", {
+            "username": cuenta.username, "password": clave, "next": "/admin/",
+        })
+        self.assertRedirects(respuesta, "/admin/")
+
+    def test_noinput_rechaza_una_clave_debil_y_acepta_una_valida(self):
+        opciones = {
+            "interactive": False,
+            "username": "admin_automatico",
+            "email": "automatico@example.test",
+            "nombreCompleto": "Administrador automatizado",
+            "rol": str(Rol.objects.get(nombre=Rol.ADMINISTRADOR).pk),
+            "stdout": StringIO(),
+        }
+
+        with patch.dict(os.environ, {"DJANGO_SUPERUSER_PASSWORD": "123"}):
+            with self.assertRaises(CommandError):
+                call_command("createsuperuser", **opciones)
+        self.assertFalse(Usuario.objects.filter(username=opciones["username"]).exists())
+
+        clave = "Prueba-Segura_482!"
+        with patch.dict(os.environ, {"DJANGO_SUPERUSER_PASSWORD": clave}):
+            call_command("createsuperuser", **opciones)
+        self.assertTrue(Usuario.objects.get(username=opciones["username"]).check_password(clave))
 
 
 class EdicionUsuarioAdminTests(TestCase):

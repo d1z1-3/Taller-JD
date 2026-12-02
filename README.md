@@ -25,27 +25,11 @@ En `.env`, definir una clave aleatoria privada y la URL de la base de desarrollo
 
 ```powershell
 .\.venv\Scripts\python manage.py migrate
-.\.venv\Scripts\python manage.py shell
+.\.venv\Scripts\python manage.py shell -c "from seguridad.models import Rol; print(Rol.objects.get(nombre=Rol.ADMINISTRADOR).pk)"
+.\.venv\Scripts\python manage.py createsuperuser
 ```
 
-Con la base vacía ya migrada, crear el primer administrador desde la consola de Django con un rol explícito. En una base que ya tiene administrador, usar esa cuenta.
-
-```python
-from getpass import getpass
-from django.contrib.auth.password_validation import validate_password
-from seguridad.models import Rol, Usuario
-
-datos = {
-    "username": input("Usuario: "),
-    "email": input("Correo: "),
-    "nombreCompleto": input("Nombre completo: "),
-    "rol": Rol.objects.get(nombre=Rol.ADMINISTRADOR),
-}
-clave = getpass("Contraseña: ")
-validate_password(clave, Usuario(**datos))
-Usuario.objects.create_superuser(password=clave, **datos)
-exit()
-```
+Si la base ya tiene un administrador, pueden usar esa cuenta. Para crear el primero, copien el UUID que imprime el segundo comando e introdúzcanlo cuando se pida el rol. El comando vuelve a pedir la contraseña si la confirmación difiere o si Django rechaza la clave.
 
 ```powershell
 .\.venv\Scripts\python manage.py runserver

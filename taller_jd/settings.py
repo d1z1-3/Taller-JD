@@ -11,9 +11,10 @@ DEBUG = os.getenv("DJANGO_DEBUG") == "1"
 ALLOWED_HOSTS = os.getenv("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
 DATABASES = {"default": dj_database_url.parse(os.environ["DATABASE_URL"])}
 INSTALLED_APPS = [
+    # Django busca el comando createsuperuser primero en seguridad.
+    "seguridad.apps.SeguridadConfig",
     "django.contrib.admin", "django.contrib.auth", "django.contrib.contenttypes",
     "django.contrib.sessions", "django.contrib.messages", "django.contrib.staticfiles",
-    "seguridad.apps.SeguridadConfig",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
