@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - Taller JD</title>
+    <title>Iniciar sesión</title>
     <link rel="stylesheet" href="{% static 'seguridad/login.css' %}">
 </head>
 <body>
@@ -14,7 +14,7 @@
 
         {% if form.errors %}
             <div class="error-msg">
-                Usuario o contraseña incorrectos.
+                Usuario, correo o contraseña incorrectos.
             </div>
         {% endif %}
 
@@ -22,8 +22,8 @@
             {% csrf_token %}
 
             <div class="form-group">
-                <label for="id_username">Usuario:</label>
-                <input type="text" name="username" id="id_username" required autofocus>
+                <label for="id_username">Usuario o correo electrónico</label>
+                {{ form.username }}
             </div>
 
             <div class="form-group">

@@ -28,6 +28,26 @@ class AccesoTests(TestCase):
     def entrar(self):
         return self.client.post("/login/", self.datos)
 
+    def test_ingresa_con_correo_largo_sin_distinguir_mayusculas(self):
+        self.usuario.email = "demo@" + ".".join(["a" * 50, "b" * 50, "c" * 50, "test"])
+        self.usuario.save(update_fields=["email"])
+        self.datos["username"] = self.usuario.email.upper()
+        self.assertRedirects(self.entrar(), "/dashboard/")
+        self.assertEqual(self.client.get("/dashboard/").wsgi_request.user.pk, self.usuario.pk)
+
+    def test_correo_ambiguo_y_prioridad_del_nombre_de_usuario(self):
+        otra = cuenta("otra")
+        otra.email = self.usuario.email.upper()
+        otra.save(update_fields=["email"])
+        self.datos["username"] = self.usuario.email
+        self.assertEqual(self.entrar().status_code, 200)
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+        otra.username = self.usuario.email
+        otra.save(update_fields=["username"])
+        self.assertRedirects(self.entrar(), "/dashboard/")
+        self.assertEqual(self.client.get("/dashboard/").wsgi_request.user.pk, otra.pk)
+
     def test_login_next_y_permisos(self):
         self.assertRedirects(self.client.get("/dashboard/permisos/"), "/login/?next=/dashboard/permisos/")
         self.assertRedirects(self.client.post("/login/?next=/dashboard/permisos/", self.datos),
@@ -47,7 +67,8 @@ class AccesoTests(TestCase):
         self.usuario.is_staff = True
         self.usuario.save()
         for url in ["/login/", "/admin/login/", "/login/"]:
-            self.client.post(url, {**self.datos, "password": "incorrecta"})
+            identificador = self.usuario.email if url == "/admin/login/" else self.usuario.username
+            self.client.post(url, {"username": identificador, "password": "incorrecta"})
         self.usuario.refresh_from_db()
         self.assertEqual(self.usuario.intentosFallidos, 3)
         self.assertGreater(self.usuario.bloqueadoHasta, timezone.now())
@@ -71,6 +92,7 @@ class AccesoTests(TestCase):
         self.usuario.estado = False
         self.usuario.save(update_fields=["estado"])
         self.assertFalse(self.usuario.is_active)
+        self.datos["username"] = self.usuario.email
         self.assertEqual(self.entrar().status_code, 200)
         self.assertNotIn("_auth_user_id", self.client.session)
 
@@ -285,7 +307,7 @@ class CuentaClienteTests(TestCase):
         panel = self.client.get("/dashboard/")
         for nombre in ("Mis citas", "Mis vehículos"):
             self.assertContains(
-                panel, f'<div class="pendiente">{nombre} <small>Pendiente</small></div>', html=True
+                panel, f"<summary>{nombre}</summary>", html=True
             )
         self.assertNotContains(panel, "Inventario")
         self.assertNotContains(panel, "Consultar permisos del taller")
@@ -374,3 +396,49 @@ class ConcurrenciaTests(TransactionTestCase):
         self.assertCountEqual(resultados, [True, False])
         self.assertEqual(Usuario.objects.filter(rol__nombre=Rol.ADMINISTRADOR, estado=True).count(), 1)
         self.assertEqual(Auditoria.objects.filter(accion="desactivarUsuario").count(), 1)
+
+class SeguridadPerfilTests(TestCase):
+    def setUp(self):
+        self.usuario = cuenta()
+        self.otro = cuenta("otra")
+        self.client.force_login(self.usuario)
+
+    def test_cambio_de_correo_propio_y_login(self):
+        datos = {"email": "nuevo@example.test", "clave": "ClaveEjemplo987", "usuario": self.otro.pk}
+        self.assertRedirects(self.client.post("/perfil/correo/", datos), "/perfil/seguridad/")
+        self.usuario.refresh_from_db()
+        self.otro.refresh_from_db()
+        self.assertEqual(self.usuario.email, datos["email"])
+        self.assertNotEqual(self.otro.email, datos["email"])
+        self.client.logout()
+        self.assertTrue(self.client.login(username=datos["email"], password=datos["clave"]))
+
+    def test_correo_ocupado_y_contrasena_incorrecta(self):
+        for email, clave in [(self.otro.email.upper(), "ClaveEjemplo987"), ("nuevo@example.test", "incorrecta")]:
+            self.assertTrue(self.client.post("/perfil/correo/", {"email": email, "clave": clave})
+                            .context["correo_form"].errors)
+        original = self.usuario.email
+        self.usuario.refresh_from_db()
+        self.assertEqual(original, self.usuario.email)
+
+    def test_actividad_solo_del_usuario(self):
+        otro_cliente = Client()
+        otro_cliente.force_login(self.otro)
+        Auditoria.objects.create(usuario=self.otro, accion="cambiarContrasena", detalle="Prueba")
+        panel = self.client.get("/perfil/seguridad/")
+        self.assertEqual(panel.context["activas"], 1)
+        self.assertIsNone(panel.context["ultimo_cambio"])
+        self.assertIsNotNone(panel.context["ultimo_inicio"])
+
+    def test_menu_por_rol(self):
+        for rol, visible, excluido in [
+            ("Cliente", "Mis vehículos", "Inventario"),
+            ("Mecánico", "Órdenes asignadas", "Registrar cliente"),
+            ("Recepcionista", "Registrar cliente", "Inventario"),
+            ("Administrador", "Inventario", "Mis vehículos"),
+        ]:
+            self.usuario.rol = Rol.objects.get(nombre=rol)
+            self.usuario.save(update_fields=["rol"])
+            respuesta = self.client.get("/dashboard/")
+            self.assertContains(respuesta, visible)
+            self.assertNotContains(respuesta, excluido)

@@ -1,10 +1,12 @@
 {% extends 'seguridad/base.html' %}
-
 {% block content %}
-<h1>Cambiar contraseña</h1>
-<form method="post">
-  {% csrf_token %}
-  {{ form.as_p }}
-  <button type="submit">Guardar contraseña</button>
-</form>
+<p class="crumb">Cuenta</p><h1>Seguridad</h1><div class="security-grid">
+<section class="panel security-card activity-card" id="actividad"><h2>Actividad de mi cuenta</h2>
+<ul class="event-list"><li class="event"><strong>Sesiones activas</strong><span class="event-value">{{ activas }}</span></li>
+<li class="event"><strong>Último cambio de contraseña</strong><span class="event-value">{{ ultimo_cambio|date:"d/m/Y · H:i"|default:"Sin cambios registrados" }}</span></li>
+<li class="event"><strong>Última sesión iniciada</strong><span class="event-value">{{ ultimo_inicio|date:"d/m/Y · H:i"|default:"Sin sesiones registradas" }}</span></li></ul></section>
+<section class="panel security-card" id="cambiar"><h2>Cambiar contraseña</h2>
+<form class="security-form" method="post" action="{% url 'cambiar_contrasena' %}#cambiar">{% csrf_token %}{{ form.as_div }}<button class="button">Guardar nueva contraseña</button></form></section>
+<section class="panel security-card" id="correo"><h2>Cambiar correo electrónico</h2><p>Correo actual <strong>{{ user.email }}</strong></p>
+<form class="security-form" method="post" action="{% url 'cambiar_correo' %}#correo">{% csrf_token %}{{ correo_form.as_div }}<button class="button">Guardar nuevo correo</button></form></section></div>
 {% endblock %}

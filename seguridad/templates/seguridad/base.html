@@ -1,11 +1,36 @@
 {% load static %}
-<!doctype html><html lang="es"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Taller JD · Panel de gestión</title>
-<link rel="stylesheet" href="{% static 'seguridad/panel.css' %}"></head>
-<body><aside><h2>Taller JD</h2><a href="{% url 'dashboard' %}">📊 Dashboard</a>
-{% for modulo in pendientes %}<div class="pendiente">{{ modulo }} <small>Pendiente</small></div>{% endfor %}
-</aside><main><header><strong>Panel de Gestión</strong><span>Hola, {{ user.username }} ({{ user.rol }})</span>
-<a href="{% url 'cambiar_contrasena' %}">Cambiar contraseña</a>
-<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Cerrar Sesión</button></form></header>
-<section>{% block content %}{% endblock %}</section></main></body></html>
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Taller JD · {{ user.rol.nombre }}</title>
+<link rel="stylesheet" href="{% static 'seguridad/panel.css' %}"></head><body>
+<aside><a class="brand" href="{% url 'dashboard' %}">Taller <b>JD</b><small>Gestión del taller</small></a>
+<nav aria-label="Navegación principal"><p class="nav-label">VISTA GENERAL</p>
+<a class="home-link" {% if request.resolver_match.url_name == 'dashboard' %}aria-current="page"{% endif %} href="{% url 'dashboard' %}">Panel principal</a>
+{% if modulos %}<p class="nav-label">OPERACIÓN</p>{% endif %}
+{% for nombre, acciones in modulos %}
+<details id="modulo-{{ nombre|slugify }}" {% if forloop.first %}open{% endif %}><summary>{{ nombre }}</summary>{% for accion in acciones %}<span>{{ accion }} <small>Pendiente</small></span>{% endfor %}</details>
+{% endfor %}
+{% if puede_ver_permisos or user.is_staff %}<p class="nav-label">ADMINISTRACIÓN</p>
+{% if puede_ver_permisos %}<a class="security-link" href="{% url 'permisos' %}">Consultar permisos del taller</a>{% endif %}
+{% if user.is_staff and user.estado %}<a class="security-link" href="{% url 'admin:index' %}">Ir al panel de administración de Django</a>{% endif %}{% endif %}
+<p class="nav-label">CUENTA</p><a class="security-link" {% if en_seguridad %}aria-current="page"{% endif %} href="{% url 'seguridad_cuenta' %}">Seguridad</a></nav></aside>
+<main><header><b>Panel de gestión</b><div class="account"><span>{{ user.rol.nombre }}</span>
+<details class="profile"><summary aria-label="Opciones de {{ user.username }}"><span class="avatar" aria-hidden="true"><img class="avatar-photo" alt="" width="32" height="32" src="https://media.discordapp.net/attachments/1374208862374330419/1578281770812706857/default-avatar-profile-flat-icon-social-media-user-vector-portrait-unknown-human-image-default-avatar-profile-flat-icon-184330869.png?ex=6b13a0f1&amp;is=6b124f71&amp;hm=0cbe0f6bc3f4c65c6d5467225c3c114933a919d5b0cc59cd81a5ad4e9f51a5ae&amp;format=webp&amp;quality=lossless&amp;width=640&amp;height=640"></span></summary>
+<div class="profile-list"><strong>{{ user.username }}</strong><a href="{% url 'seguridad_cuenta' %}#actividad">Actividad de mi cuenta</a><a href="{% url 'seguridad_cuenta' %}#cambiar">Cambiar contraseña</a><a href="{% url 'seguridad_cuenta' %}#correo">Cambiar correo electrónico</a>
+<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Cerrar sesión</button></form></div></details>
+<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="header-exit"><span class="exit-icon" aria-hidden="true"><img src="https://media.discordapp.net/attachments/1374208862374330419/1578293288392331355/image.png?ex=6b13abab&amp;is=6b125a2b&amp;hm=7bfc72b54d97ccab40142733fdc8c5839ef092c04423cbca07f349bf894f09b8&amp;format=webp&amp;quality=lossless" width="16" height="16" alt="" onerror="this.hidden=true"></span> Salir</button></form></div></header>
+{% for mensaje in messages %}<p class="messages" role="status">{{ mensaje }}</p>{% endfor %}
+{% block content %}{% endblock %}</main>
+<script>
+const foto = document.querySelector('.avatar-photo');
+foto.addEventListener('error', () => { foto.hidden = true; });
+if (foto.complete && !foto.naturalWidth) foto.hidden = true;
+document.querySelectorAll('[data-modulo]').forEach(enlace => {
+  enlace.addEventListener('click', () => {
+    const grupo = document.getElementById(enlace.dataset.modulo);
+    grupo.open = true;
+    grupo.querySelector('summary').focus();
+  });
+});
+const perfil = document.querySelector('.profile');
+document.addEventListener('click', e => { if (!perfil.contains(e.target) || e.target.closest('.profile-list a')) perfil.open = false; });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && perfil.open) { perfil.open = false; perfil.querySelector('summary').focus(); } });
+</script></body></html>
