@@ -6,11 +6,14 @@
 <a class="home-link" {% if request.resolver_match.url_name == 'dashboard' %}aria-current="page"{% endif %} href="{% url 'dashboard' %}">Panel principal</a>
 {% if modulos %}<p class="nav-label">OPERACIÓN</p>{% endif %}
 {% for nombre, acciones in modulos %}
-<details id="modulo-{{ nombre|slugify }}" {% if forloop.first %}open{% endif %}><summary>{{ nombre }}</summary>{% for accion in acciones %}<span>{{ accion }} <small>Pendiente</small></span>{% endfor %}</details>
+<details id="modulo-{{ nombre|slugify }}" {% if forloop.first %}open{% endif %}><summary>{{ nombre }}</summary>{% for accion in acciones %}
+{% if nombre == "Clientes" and puede_previsualizar_clientes and accion == "Buscar clientes" %}
+<a href="{% url 'clientes_demo' %}">Buscar clientes</a>
+{% elif nombre == "Clientes" and puede_previsualizar_clientes and accion == "Registrar cliente" %}
+<a href="{% url 'cliente_nuevo_demo' %}">Registrar cliente</a>
+{% else %}<span>{{ accion }} <small>Pendiente</small></span>{% endif %}
+{% endfor %}</details>
 {% endfor %}
-{% if puede_ver_permisos or user.is_staff %}<p class="nav-label">ADMINISTRACIÓN</p>
-{% if puede_ver_permisos %}<a class="security-link" href="{% url 'permisos' %}">Consultar permisos del taller</a>{% endif %}
-{% if user.is_staff and user.estado %}<a class="security-link" href="{% url 'admin:index' %}">Ir al panel de administración de Django</a>{% endif %}{% endif %}
 <p class="nav-label">CUENTA</p><a class="security-link" {% if en_seguridad %}aria-current="page"{% endif %} href="{% url 'seguridad_cuenta' %}">Seguridad</a></nav></aside>
 <main><header><b>Panel de gestión</b><div class="account"><span>{{ user.rol.nombre }}</span>
 <details class="profile"><summary aria-label="Opciones de {{ user.username }}"><span class="avatar" aria-hidden="true"><img class="avatar-photo" alt="" width="32" height="32" src="https://media.discordapp.net/attachments/1374208862374330419/1578281770812706857/default-avatar-profile-flat-icon-social-media-user-vector-portrait-unknown-human-image-default-avatar-profile-flat-icon-184330869.png?ex=6b13a0f1&amp;is=6b124f71&amp;hm=0cbe0f6bc3f4c65c6d5467225c3c114933a919d5b0cc59cd81a5ad4e9f51a5ae&amp;format=webp&amp;quality=lossless&amp;width=640&amp;height=640"></span></summary>

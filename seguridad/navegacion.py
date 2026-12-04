@@ -87,7 +87,6 @@ MODULOS = {
 }
 
 ACCESOS_RAPIDOS = {
-    "Administrador": ["Clientes", "Vehículos"],
     "Recepcionista": ["Clientes", "Citas"],
     "Mecánico": ["Mis órdenes", "Inventario"],
     "Cliente": ["Mis vehículos", "Mis citas"],

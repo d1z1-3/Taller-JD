@@ -1,8 +1,28 @@
 {% extends 'seguridad/base.html' %}
 {% block content %}
-<div class="hero"><p class="crumb">PANEL PRINCIPAL</p><h1>Bienvenido al sistema, {{ user.username }}</h1>
-<p>{{ user.rol.descripcion }}</p><div class="actions">{% for nombre in accesos %}
-<a class="{% if forloop.first %}button{% else %}secondary{% endif %}"
-   href="#modulo-{{ nombre|slugify }}" data-modulo="modulo-{{ nombre|slugify }}">{{ nombre }}</a>
-{% empty %}<a class="button" href="{% url 'seguridad_cuenta' %}">Seguridad de mi cuenta</a>{% endfor %}</div></div>
+<div class="hero">
+  <p class="crumb">PANEL PRINCIPAL</p>
+  <h1>Bienvenido al sistema, {{ user.username }}</h1>
+  <p>{{ user.rol.descripcion }}</p>
+  <div class="actions">
+    {% if puede_ver_permisos %}
+      <a class="button" href="{% url 'permisos' %}">Consultar permisos del taller</a>
+    {% endif %}
+    {% if puede_abrir_admin %}
+      <a class="{% if puede_ver_permisos %}secondary{% else %}button{% endif %}" href="{% url 'admin:index' %}">Ir al panel de administración de Django</a>
+    {% endif %}
+    {% for nombre in accesos %}
+      {% if nombre == "Clientes" and puede_previsualizar_clientes %}
+        <a class="button" href="{% url 'clientes_demo' %}">Clientes</a>
+      {% else %}
+        <a class="{% if forloop.first %}button{% else %}secondary{% endif %}"
+           href="#modulo-{{ nombre|slugify }}" data-modulo="modulo-{{ nombre|slugify }}">{{ nombre }}</a>
+      {% endif %}
+    {% empty %}
+      {% if not puede_ver_permisos and not puede_abrir_admin %}
+        <a class="button" href="{% url 'seguridad_cuenta' %}">Seguridad de mi cuenta</a>
+      {% endif %}
+    {% endfor %}
+  </div>
+</div>
 {% endblock %}

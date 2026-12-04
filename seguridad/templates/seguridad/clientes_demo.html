@@ -1,0 +1,58 @@
+{% extends "seguridad/base.html" %}
+{% load static %}
+{% block content %}
+<p class="crumb"><a href="{% url 'dashboard' %}">Panel principal</a> / <a href="{% url 'clientes_demo' %}">Clientes</a></p>
+<p class="messages">Vista de prueba con fichas ficticias. Los cambios se simulan.</p>
+
+{% if pantalla == "lista" %}
+<div class="head"><h1>Clientes</h1><a class="button" href="{% url 'cliente_nuevo_demo' %}">Registrar cliente</a></div>
+<div class="panel">
+  <form class="clientes-busqueda" method="get">
+    <label for="buscar">Buscar por nombre, identificación o teléfono</label>
+    <div class="actions"><input id="buscar" name="q" type="search" maxlength="150" value="{{ consulta }}" placeholder="Ej. Mariana Torres">
+    <button class="button" type="submit">Buscar</button>{% if consulta %}<a href="{% url 'clientes_demo' %}">Limpiar</a>{% endif %}</div>
+  </form>
+  <div class="scroll"><table aria-label="Fichas de clientes de ejemplo">
+    <thead><tr><th>Cliente</th><th>Identificación</th><th>Teléfono</th><th>Correo</th><th>Acción</th></tr></thead>
+    <tbody>{% for ficha in fichas %}
+      <tr><th scope="row">{{ ficha.nombre }}</th><td>{{ ficha.tipo }} {{ ficha.numero }}</td><td>{{ ficha.telefono }}</td><td>{{ ficha.correo }}</td><td><a href="{% url 'cliente_ficha_demo' ficha.id %}" aria-label="Ver ficha de {{ ficha.nombre }}">Ver ficha</a></td></tr>
+    {% empty %}<tr><td colspan="5">No se encontraron fichas de ejemplo.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% elif pantalla == "ficha" %}
+<div class="head"><h1>{{ cliente.nombre }}</h1><a href="{% url 'clientes_demo' %}">Volver a clientes</a></div>
+<div class="panel sheet">
+  <dl><dt>Identificación</dt><dd>{{ cliente.tipo }} {{ cliente.numero }}</dd>
+  <dt>Teléfono</dt><dd>{{ cliente.telefono }}</dd>
+  <dt>Correo</dt><dd>{{ cliente.correo }}</dd>
+  <dt>Dirección</dt><dd>{{ cliente.direccion }}</dd></dl>
+  <div class="actions"><a class="button" href="{% url 'cliente_editar_demo' cliente.id %}">Editar ficha</a>
+  {% if puede_eliminar %}<a class="secondary cliente-eliminar" href="{% url 'cliente_eliminar_demo' cliente.id %}">Eliminar cliente</a>{% endif %}</div>
+</div>
+{% elif pantalla == "eliminar" %}
+<h1>Eliminar cliente</h1>
+<div class="panel sheet">
+  <p>¿Quieres simular la eliminación de la ficha de <strong>{{ cliente.nombre }}</strong>?</p>
+  <p>En el sistema, solo se podrá eliminar si la ficha carece de vehículos y órdenes de trabajo asociadas.</p>
+  <div class="actions"><button class="secondary cliente-eliminar" type="button" data-demo="Eliminación simulada. La ficha de ejemplo sigue disponible." disabled>Confirmar eliminación</button>
+  <a href="{% url 'cliente_ficha_demo' cliente.id %}">Cancelar</a></div>
+  <p id="cliente-resultado" role="status"></p>
+</div>
+{% else %}
+<h1>{% if cliente %}Editar ficha{% else %}Registrar cliente{% endif %}</h1>
+<div class="panel sheet">
+  <div class="clientes-campos form">
+    <label>Tipo de identificación<select required><option value="">Seleccionar</option><option{% if cliente.tipo == "CC" %} selected{% endif %}>CC</option><option>CE</option><option>Pasaporte</option></select></label>
+    <label>Número de identificación<input required value="{{ cliente.numero }}"></label>
+    <label>Nombre completo<input required value="{{ cliente.nombre }}"></label>
+    <label>Teléfono<input type="tel" value="{{ cliente.telefono }}"></label>
+    <label>Correo electrónico<input type="email" value="{{ cliente.correo }}"></label>
+    <label>Dirección<input value="{{ cliente.direccion }}"></label>
+  </div>
+  <div class="actions"><button class="button" type="button" data-demo="Guardado simulado. Los datos de ejemplo siguen igual." disabled>Guardar ficha</button>
+  <a href="{% if cliente %}{% url 'cliente_ficha_demo' cliente.id %}{% else %}{% url 'clientes_demo' %}{% endif %}">Cancelar</a></div>
+  <p id="cliente-resultado" role="status"></p>
+</div>
+{% endif %}
+<script src="{% static 'seguridad/clientes-demo.js' %}" defer></script>
+{% endblock %}

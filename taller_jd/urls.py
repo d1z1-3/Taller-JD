@@ -17,6 +17,11 @@ urlpatterns = [
     path("perfil/correo/", views.cambiar_correo, name="cambiar_correo"),
     path("perfil/contrasena/", views.cambiar_contrasena, name="cambiar_contrasena"),
     path("dashboard/", views.dashboard, name="dashboard"),
+    path("dashboard/clientes/", views.clientes_demo, name="clientes_demo"),
+    path("dashboard/clientes/nuevo/", views.clientes_demo, {"pantalla": "nuevo"}, name="cliente_nuevo_demo"),
+    path("dashboard/clientes/<int:ficha_id>/", views.clientes_demo, {"pantalla": "ficha"}, name="cliente_ficha_demo"),
+    path("dashboard/clientes/<int:ficha_id>/editar/", views.clientes_demo, {"pantalla": "editar"}, name="cliente_editar_demo"),
+    path("dashboard/clientes/<int:ficha_id>/eliminar/", views.clientes_demo, {"pantalla": "eliminar"}, name="cliente_eliminar_demo"),
     path("dashboard/permisos/", views.permisos_del_taller, name="permisos"),
     path("admin/", admin.site.urls),
 ]
