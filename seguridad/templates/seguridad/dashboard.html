@@ -12,8 +12,8 @@
       <a class="{% if puede_ver_permisos %}secondary{% else %}button{% endif %}" href="{% url 'admin:index' %}">Ir al panel de administración de Django</a>
     {% endif %}
     {% for nombre in accesos %}
-      {% if nombre == "Clientes" and puede_previsualizar_clientes %}
-        <a class="button" href="{% url 'clientes_demo' %}">Clientes</a>
+      {% if nombre == "Clientes" and puede_buscar_clientes %}
+        <a class="button" href="{% url 'clientes:listado' %}">Clientes</a>
       {% else %}
         <a class="{% if forloop.first %}button{% else %}secondary{% endif %}"
            href="#modulo-{{ nombre|slugify }}" data-modulo="modulo-{{ nombre|slugify }}">{{ nombre }}</a>

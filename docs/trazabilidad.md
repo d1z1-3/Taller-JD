@@ -35,3 +35,14 @@ Los métodos de dominio de la tabla están en `seguridad/models.py`. Las rutas e
 La rama de trazabilidad se verificó con PostgreSQL local aislado. La prueba anterior de Supabase de desarrollo cubrió el login, el dashboard, el panel administrativo y el cierre de sesión. Las nuevas operaciones se verifican primero en el entorno local. La aplicación mantiene su configuración de PostgreSQL en Supabase mediante DATABASE_URL.
 
 La migración `0003` registra el gestor estándar en el estado histórico y carece de cambios de esquema. `0004` agrega el rol Cliente y su permiso de dashboard. Su reversión conserva esos registros para preservar las cuentas vinculadas. El modelo Trabajador, la ficha Cliente y la recuperación con token quedan para una fase posterior.
+
+## CRUD de Clientes
+
+| RF y CU | Operación del V4 | Vista y persistencia |
+|---|---|---|
+| 011 | `Cliente.registrarCliente()` | `clientes:nuevo` guarda los seis campos de la ficha en `clientes_cliente`. PostgreSQL garantiza la unicidad del par tipo y número de identificación. `usuarioId` admite nulo y es único. |
+| 012 | `Cliente.buscarCliente(criterio)` | `clientes:listado` filtra por identificación, nombre y teléfono. `clientes:ficha` abre por UUID. La búsqueda por placa queda pendiente de Vehículos. |
+| 013 | `Cliente.actualizarCliente()` | `clientes:editar` reutiliza la validación del alta y registra la auditoría en la misma transacción. |
+| 016 | `Cliente.eliminarCliente()` | `clientes:eliminar` requiere rol Administrador y permiso de eliminación. GET muestra la confirmación. POST elimina la ficha libre y registra auditoría. La protección por vehículos y órdenes queda pendiente de las relaciones de esos módulos. |
+
+Ejecutar `python manage.py test clientes seguridad` con `DATABASE_URL` apuntando a PostgreSQL aislado. Para la demo, aplicar `python manage.py migrate` en la base de desarrollo elegida y abrir **Clientes** con una cuenta de Administrador o Recepcionista. La migración de datos prepara los permisos del módulo. CU-017 se implementará con el historial de mantenimiento.

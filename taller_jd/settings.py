@@ -13,6 +13,7 @@ DATABASES = {"default": dj_database_url.parse(os.environ["DATABASE_URL"])}
 INSTALLED_APPS = [
     # Django busca el comando createsuperuser primero en seguridad.
     "seguridad.apps.SeguridadConfig",
+    "clientes",
     "django.contrib.admin", "django.contrib.auth", "django.contrib.contenttypes",
     "django.contrib.sessions", "django.contrib.messages", "django.contrib.staticfiles",
 ]

@@ -5,26 +5,22 @@ from django.contrib.auth import update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm
 from django.core.exceptions import PermissionDenied
-from django.http import Http404
 from django.shortcuts import redirect, render
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods
+
+from clientes.permisos import puede_gestionar_clientes
 
 from .forms import CambioCorreoForm
 from .models import Auditoria, Permiso, Sesion, Usuario
 from .navegacion import ACCESOS_RAPIDOS, MODULOS
 
 
-ROLES_CLIENTES = {"Administrador", "Recepcionista"}
-
-
 def contexto_panel(request):
     return {
         "modulos": MODULOS.get(request.user.rol.nombre, []),
-        "puede_previsualizar_clientes": (
-            request.user.rol.nombre in ROLES_CLIENTES
-            and Permiso.controlarAccesoPorRol(request.user, "dashboard", "ver")
-        ),
+        "puede_buscar_clientes": puede_gestionar_clientes(request.user, "buscar"),
+        "puede_registrar_clientes": puede_gestionar_clientes(request.user, "registrar"),
         "puede_ver_permisos": Permiso.controlarAccesoPorRol(request.user, "permisos", "consultar"),
     }
 
@@ -105,38 +101,3 @@ def cambiar_correo(request):
                 messages.success(request, "Correo electrónico actualizado.")
                 return redirect("seguridad_cuenta")
     return mostrar_seguridad(request, correo_form=form)
-
-
-# Datos ficticios para revisar la interfaz de Clientes antes de implementar su persistencia.
-CLIENTES_DEMO = {
-    1: {"id": 1, "tipo": "CC", "numero": "1000000001", "nombre": "Mariana Torres",
-        "telefono": "300 555 0124", "correo": "mariana@example.test", "direccion": "Dirección demo 1"},
-    2: {"id": 2, "tipo": "CC", "numero": "1000000002", "nombre": "Andrés Rojas",
-        "telefono": "310 555 0182", "correo": "andres@example.test", "direccion": "Dirección demo 2"},
-}
-
-
-@login_required
-@require_http_methods(["GET"])
-def clientes_demo(request, pantalla="lista", ficha_id=None):
-    contexto = contexto_panel(request)
-    if not contexto["puede_previsualizar_clientes"]:
-        raise PermissionDenied
-    puede_eliminar = request.user.rol.nombre == "Administrador"
-    if pantalla == "eliminar" and not puede_eliminar:
-        raise PermissionDenied
-    cliente = None
-    if ficha_id is not None:
-        cliente = CLIENTES_DEMO.get(ficha_id)
-        if cliente is None:
-            raise Http404
-    consulta = request.GET.get("q", "").strip()[:150]
-    fichas = [
-        ficha for ficha in CLIENTES_DEMO.values()
-        if any(consulta.casefold() in ficha[campo].casefold()
-               for campo in ("nombre", "numero", "telefono"))
-    ]
-    return render(request, "seguridad/clientes_demo.html", {
-        **contexto, "pantalla": pantalla, "cliente": cliente, "fichas": fichas,
-        "consulta": consulta, "puede_eliminar": puede_eliminar,
-    })

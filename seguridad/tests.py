@@ -442,32 +442,3 @@ class SeguridadPerfilTests(TestCase):
             respuesta = self.client.get("/dashboard/")
             self.assertContains(respuesta, visible)
             self.assertNotContains(respuesta, excluido)
-
-
-class ClientesDemoTests(TestCase):
-    def test_admin_puede_recorrer_las_pantallas_y_buscar(self):
-        self.client.force_login(cuenta("admin_demo", rol="Administrador"))
-        self.assertContains(self.client.get("/dashboard/"), 'href="/dashboard/clientes/"')
-        listado = self.client.get("/dashboard/clientes/", {"q": "1000000001"})
-        self.assertContains(listado, "Mariana Torres")
-        self.assertNotContains(listado, "Andrés Rojas")
-        self.assertContains(self.client.get("/dashboard/clientes/nuevo/"), "Registrar cliente")
-        self.assertContains(self.client.get("/dashboard/clientes/1/"), "Eliminar cliente")
-        self.assertContains(self.client.get("/dashboard/clientes/1/editar/"), "Editar ficha")
-        self.assertContains(self.client.get("/dashboard/clientes/1/eliminar/"), "Confirmar eliminación")
-        self.assertEqual(self.client.get("/dashboard/clientes/999/").status_code, 404)
-        self.assertEqual(self.client.post("/dashboard/clientes/nuevo/", {"nombre": "Prueba"}).status_code, 405)
-
-    def test_recepcion_puede_editar_pero_no_ver_la_eliminacion(self):
-        self.client.force_login(cuenta("recepcion_demo"))
-        self.assertContains(self.client.get("/dashboard/clientes/1/"), "Editar ficha")
-        self.assertNotContains(self.client.get("/dashboard/clientes/1/"), "Eliminar cliente")
-        self.assertEqual(self.client.get("/dashboard/clientes/1/eliminar/").status_code, 403)
-
-    def test_ruta_directa_requiere_sesion_y_rol(self):
-        url = "/dashboard/clientes/"
-        self.assertRedirects(self.client.get(url), f"/login/?next={url}")
-        for rol, nombre in [("Cliente", "cliente_demo"), ("Mecánico", "mecanico_demo")]:
-            with self.subTest(rol=rol):
-                self.client.force_login(cuenta(nombre, rol=rol))
-                self.assertEqual(self.client.get(url).status_code, 403)

@@ -7,10 +7,10 @@
 {% if modulos %}<p class="nav-label">OPERACIÓN</p>{% endif %}
 {% for nombre, acciones in modulos %}
 <details id="modulo-{{ nombre|slugify }}" {% if forloop.first %}open{% endif %}><summary>{{ nombre }}</summary>{% for accion in acciones %}
-{% if nombre == "Clientes" and puede_previsualizar_clientes and accion == "Buscar clientes" %}
-<a href="{% url 'clientes_demo' %}">Buscar clientes</a>
-{% elif nombre == "Clientes" and puede_previsualizar_clientes and accion == "Registrar cliente" %}
-<a href="{% url 'cliente_nuevo_demo' %}">Registrar cliente</a>
+{% if nombre == "Clientes" and puede_buscar_clientes and accion == "Buscar clientes" %}
+<a href="{% url 'clientes:listado' %}">Buscar clientes</a>
+{% elif nombre == "Clientes" and puede_registrar_clientes and accion == "Registrar cliente" %}
+<a href="{% url 'clientes:nuevo' %}">Registrar cliente</a>
 {% else %}<span>{{ accion }} <small>Pendiente</small></span>{% endif %}
 {% endfor %}</details>
 {% endfor %}
