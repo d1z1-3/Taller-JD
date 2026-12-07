@@ -203,8 +203,13 @@ header button { font:inherit;cursor:pointer }
 nav summary:target { outline:2px solid var(--accent) }
 
 .clientes-busqueda { padding: 16px 20px; }
+.clientes-busqueda .actions { margin-top: 5px; }
+.clientes-busqueda :is(input, select, button) { height: 42px; margin: 0; }
 .clientes-busqueda input { width: min(100%, 360px); }
+.clientes-filtro-estado { display: inline-flex; align-items: center; gap: 8px; }
+.clientes-filtro-estado select { width: 7rem; padding: 0 8px; font-size: .875rem; }
+.clientes-busqueda .button { padding-block: 0; }
 .clientes-campos { margin: 12px 0 20px; }
 .clientes-busqueda button, .sheet button { font: inherit; cursor: pointer; }
 .clientes-busqueda .button, .sheet .button { border: 1px solid transparent; }
-.cliente-eliminar { color: #8c2635; border-color: #e0b2b8; }
+.cliente-desactivar { color: #8c2635; border-color: #e0b2b8; }

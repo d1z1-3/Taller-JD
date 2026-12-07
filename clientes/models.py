@@ -19,6 +19,7 @@ class Cliente(models.Model):
     direccion = models.CharField("Dirección", max_length=200)
     telefono = models.CharField("Teléfono", max_length=30)
     correo = models.EmailField("Correo electrónico")
+    estado = models.BooleanField("ficha activa", default=True)
 
     class Meta:
         constraints = [
@@ -34,8 +35,8 @@ class Cliente(models.Model):
         return cls.objects.create(**datos)
 
     @classmethod
-    def buscarCliente(cls, criterio):
-        clientes = cls.objects.order_by("nombre", "id")
+    def buscarCliente(cls, criterio, estado=True):
+        clientes = cls.objects.filter(estado=estado).order_by("nombre", "id")
         if not criterio:
             return clientes
         return clientes.filter(
@@ -52,9 +53,12 @@ class Cliente(models.Model):
         )
 
     @transaction.atomic
-    def eliminarCliente(self, request):
-        cliente_id = self.pk
-        self.delete()
+    def desactivarCliente(self, request):
+        cambio = type(self).objects.filter(pk=self.pk, estado=True).update(estado=False)
+        self.estado = False
+        if not cambio:
+            return False
         Auditoria.registrarEvento(
-            request.user, request, "eliminarCliente", f"Cliente {cliente_id}",
+            request.user, request, "desactivarCliente", f"Cliente {self.pk}",
         )
+        return True

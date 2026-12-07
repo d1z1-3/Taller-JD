@@ -1,6 +1,6 @@
 {% load static %}
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Taller JD · {{ user.rol.nombre }}</title>
-<link rel="stylesheet" href="{% static 'seguridad/panel.css' %}"></head><body>
+<link rel="stylesheet" href="{% static 'seguridad/panel.css' %}{% block version_panel_css %}{% endblock %}"></head><body>
 <aside><a class="brand" href="{% url 'dashboard' %}">Taller <b>JD</b><small>Gestión del taller</small></a>
 <nav aria-label="Navegación principal"><p class="nav-label">VISTA GENERAL</p>
 <a class="home-link" {% if request.resolver_match.url_name == 'dashboard' %}aria-current="page"{% endif %} href="{% url 'dashboard' %}">Panel principal</a>

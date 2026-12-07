@@ -1,4 +1,5 @@
 {% extends "seguridad/base.html" %}
+{% block version_panel_css %}?v=clientes-alineado{% endblock %}
 {% block content %}
 <p class="crumb"><a href="{% url 'dashboard' %}">Panel principal</a> / <a href="{% url 'clientes:listado' %}">Clientes</a></p>
 
@@ -8,13 +9,26 @@
   <form class="clientes-busqueda" method="get">
     <label for="buscar">Buscar por nombre, identificación o teléfono</label>
     <div class="actions"><input id="buscar" name="q" type="search" maxlength="150" value="{{ consulta }}" placeholder="Ej. Mariana Torres">
-    <button class="button" type="submit">Buscar</button>{% if consulta %}<a href="{% url 'clientes:listado' %}">Limpiar</a>{% endif %}</div>
+      <div class="clientes-filtro-estado">
+        <label for="estado-cliente">Estado</label>
+        <select id="estado-cliente" name="estado" onchange="this.form.requestSubmit()">
+          <option value="activo"{% if estado_activo %} selected{% endif %}>Activos</option>
+          <option value="inactivo"{% if not estado_activo %} selected{% endif %}>Inactivos</option>
+        </select>
+      </div>
+      <button class="button" type="submit">Buscar</button>{% if consulta %}<a href="{% url 'clientes:listado' %}?estado={% if estado_activo %}activo{% else %}inactivo{% endif %}">Limpiar</a>{% endif %}
+    </div>
   </form>
   <div class="scroll"><table aria-label="Fichas de clientes">
-    <thead><tr><th>Cliente</th><th>Identificación</th><th>Acción</th></tr></thead>
+    <thead><tr><th>Cliente</th><th>Identificación</th><th>Estado</th><th>Acción</th></tr></thead>
     <tbody>{% for ficha in fichas %}
-      <tr><th scope="row">{{ ficha.nombre }}</th><td>{{ ficha.tipoIdentificacion }}{% if ficha.numeroIdentificacion|length > 4 %} …{{ ficha.numeroIdentificacion|slice:"-4:" }}{% endif %}</td><td><a href="{% url 'clientes:ficha' ficha.id %}" aria-label="Ver ficha de {{ ficha.nombre }}">Ver ficha</a></td></tr>
-    {% empty %}<tr><td colspan="3">No se encontraron clientes.</td></tr>{% endfor %}</tbody>
+      <tr>
+        <th scope="row">{{ ficha.nombre }}</th>
+        <td>{{ ficha.tipoIdentificacion }} {{ ficha.numeroIdentificacion }}</td>
+        <td>{{ ficha.estado|yesno:"Activo,Inactivo" }}</td>
+        <td><a href="{% url 'clientes:ficha' ficha.id %}" aria-label="Ver ficha de {{ ficha.nombre }}">Ver ficha</a></td>
+      </tr>
+    {% empty %}<tr><td colspan="4">No se encontraron clientes.</td></tr>{% endfor %}</tbody>
   </table></div>
 </div>
 {% elif pantalla == "ficha" %}
@@ -23,17 +37,18 @@
   <dl><dt>Identificación</dt><dd>{{ cliente.tipoIdentificacion }} {{ cliente.numeroIdentificacion }}</dd>
   <dt>Teléfono</dt><dd>{{ cliente.telefono }}</dd>
   <dt>Correo</dt><dd>{{ cliente.correo }}</dd>
-  <dt>Dirección</dt><dd>{{ cliente.direccion }}</dd></dl>
+  <dt>Dirección</dt><dd>{{ cliente.direccion }}</dd>
+  <dt>Estado</dt><dd>{{ cliente.estado|yesno:"Activo,Inactivo" }}</dd></dl>
   <div class="actions">{% if puede_editar %}<a class="button" href="{% url 'clientes:editar' cliente.id %}">Editar ficha</a>{% endif %}
-  {% if puede_eliminar %}<a class="secondary cliente-eliminar" href="{% url 'clientes:eliminar' cliente.id %}">Eliminar cliente</a>{% endif %}</div>
+  {% if puede_desactivar %}<a class="secondary cliente-desactivar" href="{% url 'clientes:desactivar' cliente.id %}">Desactivar cliente</a>{% endif %}</div>
 </div>
-{% elif pantalla == "eliminar" %}
-<h1>Eliminar cliente</h1>
+{% elif pantalla == "desactivar" %}
+<h1>Desactivar cliente</h1>
 <div class="panel sheet">
-  <p>¿Quieres eliminar la ficha de <strong>{{ cliente.nombre }}</strong>?</p>
+  <p>¿Quieres desactivar la ficha de <strong>{{ cliente.nombre }}</strong>? Podrás consultarla en Inactivos.</p>
   <form method="post" class="actions">
     {% csrf_token %}
-    <button class="secondary cliente-eliminar" type="submit">Confirmar eliminación</button>
+    <button class="secondary cliente-desactivar" type="submit">Confirmar desactivación</button>
     <a href="{% url 'clientes:ficha' cliente.id %}">Cancelar</a>
   </form>
 </div>

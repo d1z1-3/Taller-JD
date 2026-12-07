@@ -41,8 +41,8 @@ La migración `0003` registra el gestor estándar en el estado histórico y care
 | RF y CU | Operación del V4 | Vista y persistencia |
 |---|---|---|
 | 011 | `Cliente.registrarCliente()` | `clientes:nuevo` guarda los seis campos de la ficha en `clientes_cliente`. PostgreSQL garantiza la unicidad del par tipo y número de identificación. `usuarioId` admite nulo y es único. |
-| 012 | `Cliente.buscarCliente(criterio)` | `clientes:listado` filtra por identificación, nombre y teléfono. `clientes:ficha` abre por UUID. La búsqueda por placa queda pendiente de Vehículos. |
+| 012 | `Cliente.buscarCliente(criterio, estado)` | `clientes:listado` combina la búsqueda por identificación, nombre o teléfono con el filtro Activos/Inactivos. `clientes:ficha` abre por UUID. La búsqueda por placa queda pendiente de Vehículos. |
 | 013 | `Cliente.actualizarCliente()` | `clientes:editar` reutiliza la validación del alta y registra la auditoría en la misma transacción. |
-| 016 | `Cliente.eliminarCliente()` | `clientes:eliminar` requiere rol Administrador y permiso de eliminación. GET muestra la confirmación. POST elimina la ficha libre y registra auditoría. La protección por vehículos y órdenes queda pendiente de las relaciones de esos módulos. |
+| 016 | `Cliente.desactivarCliente()` | `clientes:desactivar` requiere rol Administrador y permiso de desactivación. GET muestra la confirmación. POST guarda `estado=False` y registra auditoría. La ficha conserva su UUID y sus vínculos. |
 
 Ejecutar `python manage.py test clientes seguridad` con `DATABASE_URL` apuntando a PostgreSQL aislado. Para la demo, aplicar `python manage.py migrate` en la base de desarrollo elegida y abrir **Clientes** con una cuenta de Administrador o Recepcionista. La migración de datos prepara los permisos del módulo. CU-017 se implementará con el historial de mantenimiento.

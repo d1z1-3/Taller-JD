@@ -8,5 +8,5 @@ urlpatterns = [
     path("nuevo/", views.registrar, name="nuevo"),
     path("<uuid:ficha_id>/", views.ficha, name="ficha"),
     path("<uuid:ficha_id>/editar/", views.actualizar, name="editar"),
-    path("<uuid:ficha_id>/eliminar/", views.eliminar, name="eliminar"),
+    path("<uuid:ficha_id>/desactivar/", views.desactivar, name="desactivar"),
 ]

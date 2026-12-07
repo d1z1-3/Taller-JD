@@ -2,7 +2,6 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
-from django.db.models import ProtectedError, RestrictedError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods, require_safe
 
@@ -29,7 +28,11 @@ def _mostrar(request, pantalla, **contexto):
 def listado(request):
     _exigir_permiso(request, "buscar")
     consulta = request.GET.get("q", "").strip()[:150]
-    return _mostrar(request, "lista", consulta=consulta, fichas=Cliente.buscarCliente(consulta))
+    estado_activo = request.GET.get("estado") != "inactivo"
+    return _mostrar(
+        request, "lista", consulta=consulta, estado_activo=estado_activo,
+        fichas=Cliente.buscarCliente(consulta, estado_activo),
+    )
 
 
 @login_required
@@ -40,7 +43,7 @@ def ficha(request, ficha_id):
     return _mostrar(
         request, "ficha", cliente=cliente,
         puede_editar=puede_gestionar_clientes(request.user, "actualizar"),
-        puede_eliminar=puede_gestionar_clientes(request.user, "eliminar"),
+        puede_desactivar=cliente.estado and puede_gestionar_clientes(request.user, "desactivar"),
     )
 
 
@@ -91,17 +94,13 @@ def actualizar(request, ficha_id):
 
 @login_required
 @require_http_methods(["GET", "POST"])
-def eliminar(request, ficha_id):
-    _exigir_permiso(request, "eliminar")
-    if request.method == "POST":
-        try:
-            with transaction.atomic():
-                cliente = get_object_or_404(Cliente.objects.select_for_update(), pk=ficha_id)
-                cliente.eliminarCliente(request)
-        except (ProtectedError, RestrictedError):
-            messages.error(request, "La ficha tiene registros asociados y no se puede eliminar.")
-            return redirect("clientes:ficha", ficha_id=ficha_id)
-        messages.success(request, "Cliente eliminado.")
-        return redirect("clientes:listado")
+def desactivar(request, ficha_id):
+    _exigir_permiso(request, "desactivar")
     cliente = get_object_or_404(Cliente, pk=ficha_id)
-    return _mostrar(request, "eliminar", cliente=cliente)
+    if request.method == "POST" and cliente.desactivarCliente(request):
+        messages.success(request, "Cliente desactivado.")
+        return redirect("clientes:listado")
+    if request.method == "POST" or not cliente.estado:
+        messages.info(request, "El cliente ya está inactivo.")
+        return redirect("clientes:ficha", ficha_id=ficha_id)
+    return _mostrar(request, "desactivar", cliente=cliente)
