@@ -3,7 +3,7 @@
 <p class="crumb"><a href="{% url 'dashboard' %}">Panel principal</a> / <a href="{% url 'clientes:listado' %}">Clientes</a></p>
 
 {% if pantalla == "lista" %}
-<div class="head"><h1>Clientes</h1>{% if puede_registrar_clientes %}<a class="button" href="{% url 'clientes:nuevo' %}">Registrar cliente</a>{% endif %}</div>
+<div class="head"><h1>Clientes</h1>{% if puede_registrar_clientes %}<a class="button" href="{% url 'clientes:nuevo' %}">{% include 'seguridad/icon.html' with name='plus' %} Registrar cliente</a>{% endif %}</div>
 <div class="panel">
   <form class="clientes-busqueda" method="get">
     <label for="buscar">Buscar por nombre, identificación o teléfono</label>
@@ -15,13 +15,13 @@
           <option value="inactivo"{% if not estado_activo %} selected{% endif %}>Inactivos</option>
         </select>
       </div>
-      <button class="button" type="submit">Buscar</button>{% if consulta %}<a href="{% url 'clientes:listado' %}?estado={% if estado_activo %}activo{% else %}inactivo{% endif %}">Limpiar</a>{% endif %}
+      <button class="button" type="submit">{% include 'seguridad/icon.html' with name='search' %} Buscar</button>{% if consulta %}<a href="{% url 'clientes:listado' %}?estado={% if estado_activo %}activo{% else %}inactivo{% endif %}">Limpiar</a>{% endif %}
     </div>
   </form>
   <div class="scroll"><table aria-label="Fichas de clientes">
     <thead><tr><th scope="col">Cliente</th><th scope="col">Identificación</th><th scope="col">Estado</th><th scope="col">Acción</th></tr></thead>
     <tbody>{% for ficha in fichas %}
-      <tr>
+      <tr class="{{ ficha.estado|yesno:'active,inactive' }}">
         <th scope="row">{{ ficha.nombre }}</th>
         <td>{{ ficha.tipoIdentificacion }} {{ ficha.numeroIdentificacion }}</td>
         <td>{{ ficha.estado|yesno:"Activo,Inactivo" }}</td>

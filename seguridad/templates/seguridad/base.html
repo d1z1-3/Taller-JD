@@ -1,36 +1,73 @@
 {% load static %}
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Taller JD · {{ user.rol.nombre }}</title>
-<link rel="stylesheet" href="{% static 'seguridad/panel.css' %}{% block version_panel_css %}{% endblock %}"></head><body>
-<aside><a class="brand" href="{% url 'dashboard' %}">Taller <b>JD</b><small>Gestión del taller</small></a>
-<nav aria-label="Navegación principal"><p class="nav-label">VISTA GENERAL</p>
-<a class="home-link" {% if request.resolver_match.url_name == 'dashboard' %}aria-current="page"{% endif %} href="{% url 'dashboard' %}">Panel principal</a>
-{% if modulos %}<p class="nav-label">OPERACIÓN</p>{% endif %}
-{% for nombre, acciones in modulos %}
-<details id="modulo-{{ nombre|slugify }}" {% if forloop.first %}open{% endif %}><summary>{{ nombre }}</summary>{% for accion in acciones %}
-{% if nombre == "Clientes" and puede_buscar_clientes and accion == "Buscar clientes" %}
-<a href="{% url 'clientes:listado' %}">Buscar clientes</a>
-{% elif nombre == "Clientes" and puede_registrar_clientes and accion == "Registrar cliente" %}
-<a href="{% url 'clientes:nuevo' %}">Registrar cliente</a>
-{% else %}<span>{{ accion }} <small>Pendiente</small></span>{% endif %}
-{% endfor %}</details>
-{% endfor %}
-<p class="nav-label">CUENTA</p><a class="security-link" {% if en_seguridad %}aria-current="page"{% endif %} href="{% url 'seguridad_cuenta' %}">Seguridad</a></nav></aside>
-<main><header><b>Panel de gestión</b><div class="account"><span>{{ user.rol.nombre }}</span>
-<details class="profile"><summary aria-label="Opciones de {{ user.username }}"><span class="avatar" aria-hidden="true"></span></summary>
-<div class="profile-list"><strong>{{ user.username }}</strong><a href="{% url 'seguridad_cuenta' %}#actividad">Actividad de mi cuenta</a><a href="{% url 'seguridad_cuenta' %}#cambiar">Cambiar contraseña</a><a href="{% url 'seguridad_cuenta' %}#correo">Cambiar correo electrónico</a>
-<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Cerrar sesión</button></form></div></details>
-<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="header-exit"><span class="exit-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></span> Salir</button></form></div></header>
-{% for mensaje in messages %}<p class="messages" role="status">{{ mensaje }}</p>{% endfor %}
-{% block content %}{% endblock %}</main>
-<script>
-document.querySelectorAll('[data-modulo]').forEach(enlace => {
-  enlace.addEventListener('click', () => {
-    const grupo = document.getElementById(enlace.dataset.modulo);
-    grupo.open = true;
-    grupo.querySelector('summary').focus();
-  });
-});
-const perfil = document.querySelector('.profile');
-document.addEventListener('click', e => { if (!perfil.contains(e.target) || e.target.closest('.profile-list a')) perfil.open = false; });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && perfil.open) { perfil.open = false; perfil.querySelector('summary').focus(); } });
-</script></body></html>
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Taller JD · {{ user.rol.nombre }}</title>
+  <link rel="stylesheet" href="{% static 'seguridad/apex.css' %}">
+  <link rel="stylesheet" href="{% static 'seguridad/panel.css' %}{% block version_panel_css %}{% endblock %}">
+  <script defer src="{% static 'seguridad/panel.js' %}"></script>
+</head>
+<body>
+  <aside>
+    <div class="brand-row">
+      <a class="brand" href="{% url 'dashboard' %}">
+        <svg aria-hidden="true" viewBox="0 0 58 36"><path fill="currentColor" d="M0 32 14 4h6L6 32zm10 0L24 4h8L18 32zm12 0L36 4h18L40 32z"/></svg>
+        TALLER <b>JD</b>
+      </a>
+      <button class="toggle" hidden aria-controls="principal" aria-expanded="false">{% include 'seguridad/icon.html' with name='menu' %} Menú</button>
+    </div>
+    <nav id="principal" aria-label="Navegación principal">
+      <p class="nav-label">Vista general</p>
+      <a {% if request.resolver_match.url_name == 'dashboard' %}aria-current="page"{% endif %} href="{% url 'dashboard' %}">
+        {% include 'seguridad/icon.html' with name='home' %} Panel principal
+      </a>
+      {% if modulos %}<p class="nav-label">Operación</p>{% endif %}
+      {% for nombre, acciones in modulos %}
+        <details id="modulo-{{ nombre|slugify }}" {% if forloop.first %}open{% endif %}>
+          <summary>{{ nombre }}</summary>
+          {% for accion in acciones %}
+            {% if nombre == "Clientes" and puede_buscar_clientes and accion == "Buscar clientes" %}
+              <a {% if pantalla and pantalla != 'nuevo' %}aria-current="page"{% endif %} href="{% url 'clientes:listado' %}">Buscar clientes</a>
+            {% elif nombre == "Clientes" and puede_registrar_clientes and accion == "Registrar cliente" %}
+              <a {% if pantalla == 'nuevo' %}aria-current="page"{% endif %} href="{% url 'clientes:nuevo' %}">Registrar cliente</a>
+            {% else %}
+              <span>{{ accion }} <small>Pendiente</small></span>
+            {% endif %}
+          {% endfor %}
+        </details>
+      {% endfor %}
+      <p class="nav-label">Cuenta</p>
+      <a {% if en_seguridad %}aria-current="page"{% endif %} href="{% url 'seguridad_cuenta' %}">
+        {% include 'seguridad/icon.html' with name='shield' %} Seguridad
+      </a>
+    </nav>
+  </aside>
+  <main>
+    <header>
+      <b>Panel de gestión</b>
+      <div class="account">
+        <div class="identity"><strong>{{ user.username }}</strong>{{ user.rol.nombre }}</div>
+        <details class="profile">
+          <summary aria-label="Opciones de {{ user.username }}"><span class="avatar" aria-hidden="true">{{ user.username|first|upper }}</span></summary>
+          <div class="profile-list">
+            <strong>{{ user.username }}</strong>
+            <a href="{% url 'seguridad_cuenta' %}#actividad">Actividad de mi cuenta</a>
+            <a href="{% url 'seguridad_cuenta' %}#cambiar">Cambiar contraseña</a>
+            <a href="{% url 'seguridad_cuenta' %}#correo">Cambiar correo electrónico</a>
+            <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Cerrar sesión</button></form>
+          </div>
+        </details>
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}
+          <button class="header-exit">{% include 'seguridad/icon.html' with name='out' %} Salir</button>
+        </form>
+      </div>
+    </header>
+    <div class="workspace">
+      {% for mensaje in messages %}<p class="messages" role="status">{{ mensaje }}</p>{% endfor %}
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+</body>
+</html>

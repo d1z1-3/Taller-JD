@@ -3,37 +3,56 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Iniciar sesión</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Iniciar sesión | Taller JD</title>
+    <link rel="stylesheet" href="{% static 'seguridad/apex.css' %}">
     <link rel="stylesheet" href="{% static 'seguridad/login.css' %}">
+    <script defer src="{% static 'seguridad/login.js' %}"></script>
 </head>
 <body>
-
-    <div class="login-container">
-        <h1>Taller JD</h1>
-
+    <header>
+        <div class="brand"><svg aria-hidden="true" viewBox="0 0 58 36"><path fill="currentColor" d="M0 32 14 4h6L6 32zm10 0L24 4h8L18 32zm12 0L36 4h18L40 32z"/></svg>TALLER<span>JD</span></div>
+        <div aria-hidden="true"><i></i><time>{% now "H:i:s" %}</time></div>
+    </header>
+    <main>
+        <div class="tag">Acceso al sistema</div>
+        <h1>Inicia sesión<span>.</span></h1>
+        <p>Ingresa tus datos para continuar.</p>
         {% if form.errors %}
-            <div class="error-msg">
-                Usuario, correo o contraseña incorrectos.
-            </div>
+            <div class="error-msg" role="alert">Usuario, correo o contraseña incorrectos.</div>
         {% endif %}
-
         <form method="post">
             {% csrf_token %}
-
-            <div class="form-group">
-                <label for="id_username">Usuario o correo electrónico</label>
+            {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+            <label for="{{ form.username.id_for_label }}">Usuario o correo electrónico</label>
+            <div class="field">
+                <svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7.5" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/></svg>
                 {{ form.username }}
             </div>
-
-            <div class="form-group">
-                <label for="id_password">Contraseña:</label>
-                <input type="password" name="password" id="id_password" required>
+            <label for="{{ form.password.id_for_label }}">Contraseña</label>
+            <div class="field">
+                <svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10" width="15" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 1 1 8 0v3M12 15v2"/></svg>
+                {{ form.password }}
+                <button type="button" id="eye" hidden aria-label="Mostrar contraseña"
+                        title="Mostrar contraseña" aria-pressed="false" aria-controls="{{ form.password.id_for_label }}">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12Q12-4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="strike" d="M3 3 21 21"/></svg>
+                </button>
             </div>
-
-            <button type="submit">Iniciar Sesión</button>
+            <button type="submit" class="go">Iniciar sesión <svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M14 6l6 6-6 6"/></svg></button>
         </form>
-    </div>
-
+    </main>
+    <footer aria-hidden="true">
+        <span>Gestión automotriz</span>
+        <svg viewBox="0 0 360 32">
+            <defs>
+                <path id="tramo" d="M3 27l6 -22 M12 27l6 -12 M21 27l6 -12 M30 27l6 -12 M39 27l6 -12"/>
+            </defs>
+            <g stroke="#ced4da" stroke-width="3">
+                <use href="#tramo"/><use href="#tramo" x="45"/><use href="#tramo" x="90"/>
+                <use href="#tramo" x="135"/><use href="#tramo" x="180"/><use href="#tramo" x="225"/>
+                <use href="#tramo" x="270" stroke="#ff583c"/><use href="#tramo" x="315" stroke="#ff583c"/>
+            </g>
+        </svg>
+    </footer>
 </body>
 </html>

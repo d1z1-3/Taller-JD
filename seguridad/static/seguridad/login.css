@@ -1,50 +1,410 @@
+* {
+    box-sizing: border-box;
+}
+
+body,h1,p {
+    margin: 0;
+}
+
 body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: #f1f5f9;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-            margin: 0;
-        }
-        .login-container {
-            background: white;
-            padding: 40px;
-            border-radius: 8px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-            width: 100%;
-            max-width: 350px;
-        }
-        h1 { text-align: center; color: #1e293b; margin-bottom: 20px; font-size: 1.5rem; }
-        .form-group { margin-bottom: 15px; }
-        label { display: block; margin-bottom: 5px; color: #475569; font-weight: 500; }
-        input {
-            width: 100%;
-            padding: 10px;
-            border: 1px solid #cbd5e1;
-            border-radius: 4px;
-            box-sizing: border-box;
-        }
-        input:focus { outline: none; border-color: #3b82f6; }
-        button {
-            width: 100%;
-            padding: 12px;
-            background-color: #3b82f6;
-            color: white;
-            border: none;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 16px;
-            font-weight: bold;
-            margin-top: 10px;
-        }
-        button:hover { background-color: #2563eb; }
-        .error-msg {
-            color: #ef4444;
-            background: #fee2e2;
-            padding: 10px;
-            border-radius: 4px;
-            text-align: center;
-            margin-bottom: 15px;
-            font-size: 14px;
-        }
+    font: 400 15px Manrope,Arial,sans-serif;
+    color: var(--ink);
+    min-height: 100vh;
+    min-height: 100svh;
+    background: var(--bg);
+    --radius: 11px;
+    --red: #b62236;
+}
+
+button,input {
+    font: inherit;
+    color: inherit;
+    border: none;
+    background: none;
+}
+
+button {
+    cursor: pointer;
+}
+
+button:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 4px;
+}
+
+svg {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font: 800 33px/1 Racing,Impact,sans-serif;
+    letter-spacing: -.7px;
+}
+
+.brand svg {
+    width: 54px;
+    height: 34px;
+    margin-right: 3px;
+}
+
+.brand svg,.brand span {
+    color: var(--accent);
+}
+
+h1 {
+    font-size: clamp(34px,3vw,46px);
+    letter-spacing: -.05em;
+    line-height: 1.13;
+    font-weight: 800;
+}
+
+p {
+    color: var(--muted);
+    line-height: 1.55;
+    margin: 13px 0 34px;
+}
+
+label {
+    display: block;
+    font-size: 14px;
+    font-weight: 700;
+    margin: 22px 0 9px;
+}
+
+.field {
+    border: 1.5px solid var(--line);
+    border-radius: var(--radius);
+    display: flex;
+    align-items: center;
+    padding: 0 0 0 16px;
+    color: var(--muted);
+    background: var(--surface);
+    transition: .15s;
+}
+
+.field:focus-within {
+    border-color: var(--focus,var(--accent));
+    box-shadow: 0 0 0 3px color-mix(in srgb,var(--focus,var(--accent)) 17%,transparent);
+}
+
+input {
+    height: 53px;
+    outline: none;
+    width: 100%;
+    min-width: 0;
+    padding: 0 12px;
+    color: var(--ink);
+    font-size: 15px;
+}
+
+input::placeholder {
+    color: var(--muted);
+    opacity: .92;
+}
+
+#eye:not([hidden]) {
+    display: grid;
+    place-items: center;
+    min-width: 48px;
+    height: 48px;
+    border-radius: 10px;
+}
+
+#eye:hover {
+    color: var(--ink);
+}
+
+#eye[aria-pressed=false] .strike {
+    display: none;
+}
+
+.go {
+    background: var(--accent);
+    color: var(--on);
+    font-weight: 800;
+    font-size: 16px;
+    width: 100%;
+    margin-top: 30px;
+    min-height: 55px;
+    border-radius: var(--radius);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 13px;
+    transition: .2s;
+}
+
+.go svg {
+    transition: .2s;
+}
+
+.go:hover svg {
+    transform: translateX(5px);
+}
+
+.go:hover {
+    filter: brightness(.94);
+}
+
+.go:active {
+    transform: translateY(2px);
+}
+
+.error-msg {
+    margin: 16px 0;
+    border-left: 3px solid var(--red);
+    background: #36191b;
+    color: #ffdcda;
+    padding: 12px 15px;
+    font-size: 14px;
+    border-radius: 4px;
+}
+
+.tag {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-transform: uppercase;
+    font-weight: 800;
+    font-size: 11px;
+    letter-spacing: 2px;
+    margin-bottom: 19px;
+}
+
+.tag:before {
+    content: "";
+    width: 31px;
+    height: 3px;
+    background: var(--accent);
+}
+
+@media (max-width:700px) {
+    input {
+        font-size: 16px;
+    }
+
+    .brand {
+        font-size: 28px;
+    }
+
+    .brand svg {
+        width: 44px;
+    }
+
+    p {
+        font-size: 14px;
+        margin-bottom: 24px;
+    }
+}
+
+@media (prefers-reduced-motion:reduce) {
+    * {
+        transition: none!important;
+    }
+}
+
+body {
+    --bg: #080a10;
+    --ink: white;
+    --muted: #c3c8cf;
+    --accent: #ff583c;
+    --on: #100e0e;
+    --surface: #14171bdb;
+    --line: #ffffff50;
+    --red: #ff9f90;
+    --radius: 6px;
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 4vh 6vw;
+}
+
+body:before,body:after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+}
+
+/* Foto: https://images.unsplash.com/photo-1503376780353-7e6692767b70 */
+body:before {
+    background: url("apex/carretera.jpg") right 54%/cover;
+    left: 25%;
+    filter: grayscale(.8) brightness(.82);
+}
+
+body:after {
+    background: linear-gradient(90deg,#080a10 25%,#080a10f2 33%,#080a1099 52%,#080a1011 78%),linear-gradient(0deg,#070910ea,transparent 48%,#07091070 77%,#070910de);
+}
+
+header,footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+header time {
+    font: 16px Consolas,monospace;
+    letter-spacing: 2px;
+}
+
+header div:last-child {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+header i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+}
+
+main {
+    width: min(36vw,405px);
+    margin: 44px 0 44px 3vw;
+}
+
+.tag {
+    color: #ff826b;
+}
+
+h1 {
+    font: 800 clamp(48px,5vw,88px)/.96 Racing,Impact,sans-serif;
+    text-transform: uppercase;
+    letter-spacing: -.015em;
+}
+
+h1 span {
+    color: var(--accent);
+}
+
+p {
+    margin: 16px 0 30px;
+}
+
+.go {
+    justify-content: space-between;
+    padding: 0 22px;
+}
+
+.field:focus-within {
+    background: #13151a;
+}
+
+.go:hover {
+    filter: brightness(1.14);
+}
+
+footer {
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    font-weight: 700;
+    color: #c3c8cf;
+}
+
+footer svg {
+    width: min(31vw,360px);
+    height: auto;
+}
+
+footer span {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+footer span:before {
+    content: '';
+    width: 40px;
+    height: 2px;
+    background: var(--accent);
+}
+
+@media (max-width:900px) {
+    body:before {
+        left: 16%;
+        background-position: 52% center;
+    }
+
+    main {
+        width: 390px;
+        margin-left: 0;
+    }
+
+    body:after {
+        background: linear-gradient(90deg,#080a10 12%,#080a10d4 49%,#080a1044);
+    }
+}
+
+@media (max-width:680px) {
+    body {
+        padding: 24px 7%;
+        justify-content: flex-start;
+    }
+
+    body:before {
+        left: 0;
+        bottom: auto;
+        height: clamp(240px,39vh,310px);
+        background-position: 50% 58%;
+    }
+
+    body:after {
+        height: clamp(240px,39vh,310px);
+        background: linear-gradient(#080a10cc,transparent 48%,#080a10 99%);
+    }
+
+    main {
+        margin: clamp(112px,20vh,178px) auto 18px;
+        width: min(100%,410px);
+    }
+
+    .tag,footer {
+        display: none;
+    }
+
+    header time {
+        font-size: 12px;
+    }
+
+    h1 {
+        font-size: 44px;
+    }
+
+    p {
+        margin: 9px 0 16px;
+    }
+
+    label {
+        margin-top: 16px;
+    }
+
+    .go {
+        margin-top: 23px;
+    }
+}
+
+@media (max-width:400px) {
+    input {
+        font-size: 16px;
+        padding: 0 8px;
+    }
+
+    .field {
+        padding-left: 10px;
+    }
+
+    #eye {
+        min-width: 42px;
+    }
+}

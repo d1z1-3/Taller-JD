@@ -10,7 +10,13 @@ class AccesoTallerForm(AuthenticationForm):
         super().__init__(*args, **kwargs)
         identificador = self.fields["username"]
         identificador.max_length = Usuario._meta.get_field("email").max_length
-        identificador.widget.attrs["maxlength"] = identificador.max_length
+        identificador.widget.attrs.update({
+            "maxlength": identificador.max_length,
+            "placeholder": "Escribe tu usuario o correo",
+            "autocapitalize": "none",
+            "spellcheck": "false",
+        })
+        self.fields["password"].widget.attrs["placeholder"] = "Escribe tu contraseña"
 
 class CambioCorreoForm(forms.Form):
     email = forms.EmailField(label="Correo nuevo", max_length=254)

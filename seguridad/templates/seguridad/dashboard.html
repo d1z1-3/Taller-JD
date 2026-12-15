@@ -1,28 +1,45 @@
 {% extends 'seguridad/base.html' %}
 {% block content %}
-<div class="hero">
-  <p class="crumb">PANEL PRINCIPAL</p>
-  <h1>Bienvenido al sistema, {{ user.username }}</h1>
+<section class="hero">
+  <p class="crumb">Panel principal</p>
+  <h1>Hola, {{ user.username }}<em>.</em></h1>
   <p>{{ user.rol.descripcion }}</p>
-  <div class="actions">
-    {% if puede_ver_permisos %}
-      <a class="button" href="{% url 'permisos' %}">Consultar permisos del taller</a>
+  {% if puede_registrar_clientes %}
+    <a class="button" href="{% url 'clientes:nuevo' %}">{% include 'seguridad/icon.html' with name='plus' %} Registrar cliente</a>
+  {% else %}
+    <a class="button" href="{% url 'seguridad_cuenta' %}">{% include 'seguridad/icon.html' with name='shield' %} Seguridad de mi cuenta</a>
+  {% endif %}
+</section>
+
+<h2>Accesos rápidos</h2>
+<div class="shortcuts">
+  {% if puede_buscar_clientes and "Clientes" not in accesos %}
+    <a href="{% url 'clientes:listado' %}">{% include 'seguridad/icon.html' with name='search' %} Buscar clientes</a>
+  {% endif %}
+  {% for nombre in accesos %}
+    {% if nombre == "Clientes" and puede_buscar_clientes %}
+      <a class="clients-link" href="{% url 'clientes:listado' %}">Clientes</a>
+    {% else %}
+      <a href="#modulo-{{ nombre|slugify }}" data-modulo="modulo-{{ nombre|slugify }}">
+        {% if nombre == "Mis órdenes" %}
+          {% include 'seguridad/icon.html' with name='order' %}
+        {% elif nombre == "Mis vehículos" %}
+          {% include 'seguridad/icon.html' with name='car' %}
+        {% elif nombre == "Citas" or nombre == "Mis citas" %}
+          {% include 'seguridad/icon.html' with name='calendar' %}
+        {% else %}
+          {% include 'seguridad/icon.html' with name='box' %}
+        {% endif %}
+        {{ nombre }} <small>Pendiente</small>
+      </a>
     {% endif %}
-    {% if puede_abrir_admin %}
-      <a class="{% if puede_ver_permisos %}secondary{% else %}button{% endif %}" href="{% url 'admin:index' %}">Ir al panel de administración de Django</a>
-    {% endif %}
-    {% for nombre in accesos %}
-      {% if nombre == "Clientes" and puede_buscar_clientes %}
-        <a class="button" href="{% url 'clientes:listado' %}">Clientes</a>
-      {% else %}
-        <a class="{% if forloop.first %}button{% else %}secondary{% endif %}"
-           href="#modulo-{{ nombre|slugify }}" data-modulo="modulo-{{ nombre|slugify }}">{{ nombre }}</a>
-      {% endif %}
-    {% empty %}
-      {% if not puede_ver_permisos and not puede_abrir_admin %}
-        <a class="button" href="{% url 'seguridad_cuenta' %}">Seguridad de mi cuenta</a>
-      {% endif %}
-    {% endfor %}
-  </div>
+  {% endfor %}
+  {% if puede_ver_permisos %}
+    <a href="{% url 'permisos' %}">{% include 'seguridad/icon.html' with name='key' %} Consultar permisos del taller</a>
+  {% endif %}
+  {% if puede_abrir_admin %}
+    <a href="{% url 'admin:index' %}">{% include 'seguridad/icon.html' with name='admin' %} Ir al panel de administración de Django</a>
+  {% endif %}
+  <a href="{% url 'seguridad_cuenta' %}#actividad">{% include 'seguridad/icon.html' with name='shield' %} Actividad de mi cuenta</a>
 </div>
 {% endblock %}

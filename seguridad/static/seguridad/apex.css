@@ -1,0 +1,34 @@
+@font-face {
+    font-family: Racing;
+    font-weight: 800;
+    font-display: swap;
+    src: url("apex/BarlowCondensed-ExtraBoldItalic.ttf") format("truetype");
+}
+
+@font-face {
+    font-family: Manrope;
+    font-weight: 400;
+    font-display: swap;
+    src: url("apex/Manrope-Regular.ttf") format("truetype");
+}
+
+@font-face {
+    font-family: Manrope;
+    font-weight: 600;
+    font-display: swap;
+    src: url("apex/Manrope-SemiBold.ttf") format("truetype");
+}
+
+@font-face {
+    font-family: Manrope;
+    font-weight: 700;
+    font-display: swap;
+    src: url("apex/Manrope-Bold.ttf") format("truetype");
+}
+
+@font-face {
+    font-family: Manrope;
+    font-weight: 800;
+    font-display: swap;
+    src: url("apex/Manrope-ExtraBold.ttf") format("truetype");
+}
