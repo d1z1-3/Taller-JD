@@ -5,6 +5,7 @@ from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.core.exceptions import ValidationError
 from django.db import models, transaction
+from django.db.models.functions import Upper
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
@@ -64,6 +65,14 @@ class Usuario(AbstractUser):
     bloqueadoHasta = models.DateTimeField(null=True, blank=True)
     REQUIRED_FIELDS = ["email", "nombreCompleto", "rol"]
 
+    class Meta(AbstractUser.Meta):
+        constraints = [
+            models.UniqueConstraint(
+                Upper("email"), name="usuario_email_unico_ci",
+                violation_error_message="Ese correo ya está registrado.",
+            ),
+        ]
+
     @property
     def is_active(self) -> bool:
         """Interfaz de Django para el estado de la cuenta."""
@@ -77,25 +86,34 @@ class Usuario(AbstractUser):
         # El formulario de Django valida los datos y aplica el hash antes del alta.
         self.save(force_insert=True)
 
-    def validarUltimoAdministrador(self, rol, activa):
-        if activa and rol.nombre == Rol.ADMINISTRADOR:
+    def validarUltimoAdministrador(self, cambios):
+        # Serializar las bajas y leer los permisos vigentes tras tomar el bloqueo.
+        if not {"rol", "estado", "is_staff", "is_superuser"}.intersection(cambios):
             return
-
-        # Serializa las bajas y los cambios de rol que pueden dejar el taller sin Administrador.
         rol_admin = Rol.objects.select_for_update().filter(nombre=Rol.ADMINISTRADOR).first()
         if rol_admin is None:
             return
-
         administradores = Usuario.objects.filter(rol=rol_admin, estado=True)
-        if administradores.filter(pk=self.pk).exists() and not administradores.exclude(pk=self.pk).exists():
+        actual = administradores.filter(pk=self.pk).first()
+        if actual is None:
+            return
+
+        otros = administradores.exclude(pk=self.pk)
+        conserva_rol = cambios.get("rol", rol_admin) == rol_admin and cambios.get("estado", True)
+        if not conserva_rol and not otros.exists():
             raise ValidationError("El taller debe conservar al menos un administrador activo.")
+
+        if actual.is_staff and actual.is_superuser:
+            conserva_acceso = conserva_rol and cambios.get("is_staff", True) and cambios.get("is_superuser", True)
+            if not conserva_acceso and not otros.filter(is_staff=True, is_superuser=True).exists():
+                raise ValidationError("Debe quedar un administrador activo con acceso a la gestión de usuarios.")
 
     @transaction.atomic
     def actualizarUsuario(self, request, campos):
         campos_editables = {"nombreCompleto", "email", "rol", "estado", "is_staff", "is_superuser"}
         campos_modelo = campos_editables.intersection(campos)
         if campos_modelo:
-            self.validarUltimoAdministrador(self.rol, self.estado)
+            self.validarUltimoAdministrador({campo: getattr(self, campo) for campo in campos_modelo})
             self.save(update_fields=campos_modelo)
         if campos:
             Auditoria.registrarEvento(
@@ -104,7 +122,7 @@ class Usuario(AbstractUser):
 
     @transaction.atomic
     def desactivarUsuario(self, request):
-        self.validarUltimoAdministrador(self.rol, False)
+        self.validarUltimoAdministrador({"estado": False})
         if not Usuario.objects.filter(pk=self.pk, estado=True).update(estado=False):
             raise ValidationError("La cuenta ya está inactiva.")
 

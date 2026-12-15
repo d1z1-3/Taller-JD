@@ -78,7 +78,10 @@ class Command(ComandoDjango):
                 raise ValidationError(error)
             return valor
 
-        return campo.clean(valor, None)
+        valor = campo.clean(valor, None)
+        if campo.name == "email" and self.UserModel.objects.using(base).filter(email__iexact=valor).exists():
+            raise ValidationError("Ese correo ya está registrado.")
+        return valor
 
     def pedir_contrasena(self, usuario, interactivo):
         if not interactivo:

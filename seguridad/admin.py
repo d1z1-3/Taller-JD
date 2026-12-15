@@ -1,6 +1,6 @@
 from django.contrib import admin, messages
 from django.contrib.auth.admin import UserAdmin
-from django.contrib.auth.forms import UserChangeForm
+from django.contrib.auth.forms import AdminUserCreationForm, UserChangeForm
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.http import Http404, HttpResponseNotAllowed
 from django.shortcuts import redirect, render
@@ -9,25 +9,37 @@ from django.urls import path
 from .models import Permiso, Rol, Usuario
 
 
-class UsuarioCambioForm(UserChangeForm):
+class CorreoUnicoMixin:
+    def clean_email(self):
+        correo = self.cleaned_data["email"]
+        if Usuario.objects.exclude(pk=self.instance.pk).filter(email__iexact=correo).exists():
+            raise ValidationError("Ese correo ya está registrado.")
+        return correo
+
+
+class UsuarioAltaForm(CorreoUnicoMixin, AdminUserCreationForm):
+    class Meta(AdminUserCreationForm.Meta):
+        model = Usuario
+
+
+class UsuarioCambioForm(CorreoUnicoMixin, UserChangeForm):
     class Meta(UserChangeForm.Meta):
         model = Usuario
 
     def clean(self):
         datos = super().clean()
-        rol = datos.get("rol")
-        if rol is not None and rol.pk != self.instance.rol_id:
-            try:
-                self.instance.validarUltimoAdministrador(
-                    rol, datos.get("estado", self.instance.estado)
-                )
-            except ValidationError as error:
-                self.add_error("rol", error)
+        cambios = {campo: datos[campo] for campo in self.changed_data if campo in datos}
+        try:
+            self.instance.validarUltimoAdministrador(cambios)
+        except ValidationError as error:
+            campo = next(c for c in ("rol", "is_staff", "is_superuser", "estado") if c in cambios)
+            self.add_error(campo, error)
         return datos
 
 
 @admin.register(Usuario)
 class UsuarioAdmin(UserAdmin):
+    add_form = UsuarioAltaForm
     form = UsuarioCambioForm
     change_form_template = "seguridad/admin/editar_usuario.html"
     list_display = ("username", "nombreCompleto", "rol", "estado", "is_staff")

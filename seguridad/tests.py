@@ -35,13 +35,12 @@ class AccesoTests(TestCase):
         self.assertRedirects(self.entrar(), "/dashboard/")
         self.assertEqual(self.client.get("/dashboard/").wsgi_request.user.pk, self.usuario.pk)
 
-    def test_correo_ambiguo_y_prioridad_del_nombre_de_usuario(self):
+    def test_correo_unico_sin_mayusculas_y_prioridad_del_nombre_de_usuario(self):
         otra = cuenta("otra")
         otra.email = self.usuario.email.upper()
-        otra.save(update_fields=["email"])
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            otra.save(update_fields=["email"])
         self.datos["username"] = self.usuario.email
-        self.assertEqual(self.entrar().status_code, 200)
-        self.assertNotIn("_auth_user_id", self.client.session)
 
         otra.username = self.usuario.email
         otra.save(update_fields=["username"])
@@ -150,6 +149,11 @@ class AccesoTests(TestCase):
         self.assertEqual(self.client.post(url, datos).status_code, 302)
         self.assertTrue(Usuario.objects.get(username="nueva").check_password(datos["password1"]))
 
+        datos.update(username="otra", email=datos["email"].upper())
+        respuesta = self.client.post(url, datos)
+        self.assertIn("email", respuesta.context["adminform"].form.errors)
+        self.assertFalse(Usuario.objects.filter(username="otra").exists())
+
     def test_esquema(self):
         self.assertEqual(Usuario._meta.get_field("estado").column, "is_active")
         self.assertIsInstance(self.usuario.pk, UUID)
@@ -215,6 +219,10 @@ class CrearSuperusuarioTests(TestCase):
         with patch.dict(os.environ, {"DJANGO_SUPERUSER_PASSWORD": clave}):
             call_command("createsuperuser", **opciones)
         self.assertTrue(Usuario.objects.get(username=opciones["username"]).check_password(clave))
+        with self.assertRaisesMessage(CommandError, "Ese correo ya está registrado."):
+            call_command("createsuperuser", **{
+                **opciones, "username": "otro_admin", "email": opciones["email"].upper(),
+            })
 
 
 class EdicionUsuarioAdminTests(TestCase):
@@ -253,6 +261,24 @@ class EdicionUsuarioAdminTests(TestCase):
         self.assertEqual(self.admin.rol.nombre, Rol.ADMINISTRADOR)
         self.assertFalse(Auditoria.objects.exists())
 
+    def test_ultimo_gestor_conserva_acceso_aunque_existan_otros_administradores(self):
+        cuenta("sin_acceso", rol=Rol.ADMINISTRADOR, is_staff=True)
+        for campo in ("is_staff", "is_superuser", "rol"):
+            with self.subTest(campo=campo):
+                datos = {**self.datos, campo: str(self.rol_recepcion.pk) if campo == "rol" else ""}
+                respuesta = self.client.post(self.url, datos)
+                self.assertIn(campo, respuesta.context["adminform"].form.errors)
+        respuesta = self.client.post(self.url.replace("/change/", "/desactivar/"), follow=True)
+        self.assertContains(respuesta, "acceso a la gestión de usuarios")
+        self.admin.refresh_from_db()
+        self.assertTrue(self.admin.estado and self.admin.is_staff and self.admin.is_superuser)
+        self.assertFalse(Auditoria.objects.exists())
+
+        cuenta("relevo", rol=Rol.ADMINISTRADOR, is_staff=True, is_superuser=True)
+        self.assertEqual(self.client.post(self.url, {**self.datos, "is_superuser": ""}).status_code, 302)
+        self.admin.refresh_from_db()
+        self.assertFalse(self.admin.is_superuser)
+
     def test_desactivacion_confirmada_conserva_historial_y_registra_el_evento(self):
         usuario = cuenta("otra_admin", rol=Rol.ADMINISTRADOR)
         otro_navegador = Client()
@@ -277,7 +303,7 @@ class EdicionUsuarioAdminTests(TestCase):
 
     def test_actualizacion_registra_auditoria_y_rechaza_correo_duplicado(self):
         otra = cuenta("otra")
-        error = self.client.post(self.url, {**self.datos, "email": otra.email})
+        error = self.client.post(self.url, {**self.datos, "email": otra.email.upper()})
         self.assertTrue(error.context["adminform"].form.errors["email"])
         self.assertFalse(Auditoria.objects.exists())
 
@@ -372,9 +398,18 @@ class ConcurrenciaTests(TransactionTestCase):
         self.assertIsNotNone(usuario.bloqueadoHasta)
 
     @skipUnlessDBFeature("has_select_for_update")
-    def test_dos_bajas_simultaneas_conservan_un_administrador(self):
+    def test_dos_bajas_simultaneas_conservan_un_gestor(self):
         Rol.objects.get_or_create(nombre=Rol.ADMINISTRADOR, defaults={"descripcion": "Administrador"})
-        usuarios = [cuenta(f"admin_{i}", rol=Rol.ADMINISTRADOR) for i in range(2)]
+        cuenta("sin_acceso", rol=Rol.ADMINISTRADOR)
+        self.comprobar_bajas_simultaneas(is_staff=True, is_superuser=True)
+
+    @skipUnlessDBFeature("has_select_for_update")
+    def test_dos_bajas_simultaneas_conservan_un_administrador(self):
+        self.comprobar_bajas_simultaneas()
+
+    def comprobar_bajas_simultaneas(self, **permisos):
+        Rol.objects.get_or_create(nombre=Rol.ADMINISTRADOR, defaults={"descripcion": "Administrador"})
+        usuarios = [cuenta(f"admin_{i}", rol=Rol.ADMINISTRADOR, **permisos) for i in range(2)]
         barrera = Barrier(2)
 
         def desactivar(usuario_id):
@@ -394,7 +429,7 @@ class ConcurrenciaTests(TransactionTestCase):
         with ThreadPoolExecutor(max_workers=2) as pool:
             resultados = list(pool.map(desactivar, [u.pk for u in usuarios]))
         self.assertCountEqual(resultados, [True, False])
-        self.assertEqual(Usuario.objects.filter(rol__nombre=Rol.ADMINISTRADOR, estado=True).count(), 1)
+        self.assertEqual(Usuario.objects.filter(rol__nombre=Rol.ADMINISTRADOR, estado=True, **permisos).count(), 1)
         self.assertEqual(Auditoria.objects.filter(accion="desactivarUsuario").count(), 1)
 
 class SeguridadPerfilTests(TestCase):
