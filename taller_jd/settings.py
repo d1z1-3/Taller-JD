@@ -9,7 +9,12 @@ load_dotenv(BASE_DIR / ".env")
 SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
 DEBUG = os.getenv("DJANGO_DEBUG") == "1"
 ALLOWED_HOSTS = os.getenv("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
-DATABASES = {"default": dj_database_url.parse(os.environ["DATABASE_URL"])}
+DATABASES = {
+    "default": dj_database_url.parse(
+        os.environ["DATABASE_URL"],
+        conn_max_age=int(os.getenv("DJANGO_CONN_MAX_AGE", "60")),
+    )
+}
 INSTALLED_APPS = [
     # Django busca el comando createsuperuser primero en seguridad.
     "seguridad.apps.SeguridadConfig",

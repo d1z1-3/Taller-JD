@@ -207,9 +207,11 @@ nav summary:target { outline:2px solid var(--accent) }
 .clientes-busqueda :is(input, select, button) { height: 42px; margin: 0; }
 .clientes-busqueda input { width: min(100%, 360px); }
 .clientes-filtro-estado { display: inline-flex; align-items: center; gap: 8px; }
-.clientes-filtro-estado select { width: 7rem; padding: 0 8px; font-size: .875rem; }
+.clientes-filtro-estado label { white-space: nowrap; }
+.clientes-filtro-estado select { width: auto; min-width: 7.5rem; padding: 0 10px; font-size: .875rem; }
 .clientes-busqueda .button { padding-block: 0; }
 .clientes-campos { margin: 12px 0 20px; }
 .clientes-busqueda button, .sheet button { font: inherit; cursor: pointer; }
 .clientes-busqueda .button, .sheet .button { border: 1px solid transparent; }
 .cliente-desactivar { color: #8c2635; border-color: #e0b2b8; }
+.paginacion { display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 14px 20px; border-top: 1px solid var(--edge); font-size: 14px; color: var(--muted); }

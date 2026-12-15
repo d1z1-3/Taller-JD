@@ -16,16 +16,13 @@
 {% endfor %}
 <p class="nav-label">CUENTA</p><a class="security-link" {% if en_seguridad %}aria-current="page"{% endif %} href="{% url 'seguridad_cuenta' %}">Seguridad</a></nav></aside>
 <main><header><b>Panel de gestión</b><div class="account"><span>{{ user.rol.nombre }}</span>
-<details class="profile"><summary aria-label="Opciones de {{ user.username }}"><span class="avatar" aria-hidden="true"><img class="avatar-photo" alt="" width="32" height="32" src="https://media.discordapp.net/attachments/1374208862374330419/1578281770812706857/default-avatar-profile-flat-icon-social-media-user-vector-portrait-unknown-human-image-default-avatar-profile-flat-icon-184330869.png?ex=6b13a0f1&amp;is=6b124f71&amp;hm=0cbe0f6bc3f4c65c6d5467225c3c114933a919d5b0cc59cd81a5ad4e9f51a5ae&amp;format=webp&amp;quality=lossless&amp;width=640&amp;height=640"></span></summary>
+<details class="profile"><summary aria-label="Opciones de {{ user.username }}"><span class="avatar" aria-hidden="true"></span></summary>
 <div class="profile-list"><strong>{{ user.username }}</strong><a href="{% url 'seguridad_cuenta' %}#actividad">Actividad de mi cuenta</a><a href="{% url 'seguridad_cuenta' %}#cambiar">Cambiar contraseña</a><a href="{% url 'seguridad_cuenta' %}#correo">Cambiar correo electrónico</a>
 <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Cerrar sesión</button></form></div></details>
-<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="header-exit"><span class="exit-icon" aria-hidden="true"><img src="https://media.discordapp.net/attachments/1374208862374330419/1578293288392331355/image.png?ex=6b13abab&amp;is=6b125a2b&amp;hm=7bfc72b54d97ccab40142733fdc8c5839ef092c04423cbca07f349bf894f09b8&amp;format=webp&amp;quality=lossless" width="16" height="16" alt="" onerror="this.hidden=true"></span> Salir</button></form></div></header>
+<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="header-exit"><span class="exit-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></span> Salir</button></form></div></header>
 {% for mensaje in messages %}<p class="messages" role="status">{{ mensaje }}</p>{% endfor %}
 {% block content %}{% endblock %}</main>
 <script>
-const foto = document.querySelector('.avatar-photo');
-foto.addEventListener('error', () => { foto.hidden = true; });
-if (foto.complete && !foto.naturalWidth) foto.hidden = true;
 document.querySelectorAll('[data-modulo]').forEach(enlace => {
   enlace.addEventListener('click', () => {
     const grupo = document.getElementById(enlace.dataset.modulo);

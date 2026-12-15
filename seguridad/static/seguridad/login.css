@@ -15,7 +15,7 @@ body {
             width: 100%;
             max-width: 350px;
         }
-        h2 { text-align: center; color: #1e293b; margin-bottom: 20px; }
+        h1 { text-align: center; color: #1e293b; margin-bottom: 20px; font-size: 1.5rem; }
         .form-group { margin-bottom: 15px; }
         label { display: block; margin-bottom: 5px; color: #475569; font-weight: 500; }
         input {

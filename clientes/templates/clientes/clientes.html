@@ -1,5 +1,4 @@
 {% extends "seguridad/base.html" %}
-{% block version_panel_css %}?v=clientes-alineado{% endblock %}
 {% block content %}
 <p class="crumb"><a href="{% url 'dashboard' %}">Panel principal</a> / <a href="{% url 'clientes:listado' %}">Clientes</a></p>
 
@@ -11,7 +10,7 @@
     <div class="actions"><input id="buscar" name="q" type="search" maxlength="150" value="{{ consulta }}" placeholder="Ej. Mariana Torres">
       <div class="clientes-filtro-estado">
         <label for="estado-cliente">Estado</label>
-        <select id="estado-cliente" name="estado" onchange="this.form.requestSubmit()">
+        <select id="estado-cliente" name="estado">
           <option value="activo"{% if estado_activo %} selected{% endif %}>Activos</option>
           <option value="inactivo"{% if not estado_activo %} selected{% endif %}>Inactivos</option>
         </select>
@@ -20,7 +19,7 @@
     </div>
   </form>
   <div class="scroll"><table aria-label="Fichas de clientes">
-    <thead><tr><th>Cliente</th><th>Identificación</th><th>Estado</th><th>Acción</th></tr></thead>
+    <thead><tr><th scope="col">Cliente</th><th scope="col">Identificación</th><th scope="col">Estado</th><th scope="col">Acción</th></tr></thead>
     <tbody>{% for ficha in fichas %}
       <tr>
         <th scope="row">{{ ficha.nombre }}</th>
@@ -30,6 +29,17 @@
       </tr>
     {% empty %}<tr><td colspan="4">No se encontraron clientes.</td></tr>{% endfor %}</tbody>
   </table></div>
+  {% if fichas.has_other_pages %}
+  <nav class="paginacion" aria-label="Paginación de clientes">
+    {% if fichas.has_previous %}
+      <a class="secondary" href="?q={{ consulta|urlencode }}&amp;estado={% if estado_activo %}activo{% else %}inactivo{% endif %}&amp;page={{ fichas.previous_page_number }}">Anterior</a>
+    {% endif %}
+    <span>Página {{ fichas.number }} de {{ fichas.paginator.num_pages }}</span>
+    {% if fichas.has_next %}
+      <a class="secondary" href="?q={{ consulta|urlencode }}&amp;estado={% if estado_activo %}activo{% else %}inactivo{% endif %}&amp;page={{ fichas.next_page_number }}">Siguiente</a>
+    {% endif %}
+  </nav>
+  {% endif %}
 </div>
 {% elif pantalla == "ficha" %}
 <div class="head"><h1>{{ cliente.nombre }}</h1><a href="{% url 'clientes:listado' %}">Volver a clientes</a></div>

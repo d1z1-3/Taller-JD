@@ -17,6 +17,7 @@ urlpatterns = [
     path("perfil/correo/", views.cambiar_correo, name="cambiar_correo"),
     path("perfil/contrasena/", views.cambiar_contrasena, name="cambiar_contrasena"),
     path("dashboard/", views.dashboard, name="dashboard"),
+    path("clientes/", RedirectView.as_view(pattern_name="clientes:listado", query_string=True)),
     path("dashboard/clientes/", include("clientes.urls")),
     path("dashboard/permisos/", views.permisos_del_taller, name="permisos"),
     path("admin/", admin.site.urls),

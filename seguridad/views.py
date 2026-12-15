@@ -9,19 +9,23 @@ from django.shortcuts import redirect, render
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods
 
-from clientes.permisos import puede_gestionar_clientes
-
 from .forms import CambioCorreoForm
 from .models import Auditoria, Permiso, Sesion, Usuario
 from .navegacion import ACCESOS_RAPIDOS, MODULOS
 
 
 def contexto_panel(request):
+    permisos_panel = set(
+        Permiso.objects.filter(
+            rol_id=request.user.rol_id,
+            recurso__in=("clientes", "permisos"),
+        ).values_list("recurso", "accion")
+    )
     return {
         "modulos": MODULOS.get(request.user.rol.nombre, []),
-        "puede_buscar_clientes": puede_gestionar_clientes(request.user, "buscar"),
-        "puede_registrar_clientes": puede_gestionar_clientes(request.user, "registrar"),
-        "puede_ver_permisos": Permiso.controlarAccesoPorRol(request.user, "permisos", "consultar"),
+        "puede_buscar_clientes": ("clientes", "buscar") in permisos_panel,
+        "puede_registrar_clientes": ("clientes", "registrar") in permisos_panel,
+        "puede_ver_permisos": ("permisos", "consultar") in permisos_panel,
     }
 
 
