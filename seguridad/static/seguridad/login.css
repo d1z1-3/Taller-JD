@@ -226,7 +226,7 @@ body {
     padding: 4vh 6vw;
 }
 
-body:before,body:after {
+body:before,body:after,.daylight {
     content: '';
     position: absolute;
     inset: 0;
@@ -255,7 +255,7 @@ header time {
     letter-spacing: 2px;
 }
 
-header div:last-child {
+.login-tools, .clock {
     display: flex;
     align-items: center;
     gap: 14px;
@@ -359,7 +359,7 @@ footer span:before {
         background-position: 50% 58%;
     }
 
-    body:after {
+    body:after, .daylight {
         height: clamp(240px,39vh,310px);
         background: linear-gradient(#080a10cc,transparent 48%,#080a10 99%);
     }
@@ -407,4 +407,44 @@ footer span:before {
     #eye {
         min-width: 42px;
     }
+}
+
+.daylight {
+    opacity: 0;
+    pointer-events: none;
+    background: linear-gradient(90deg,#f5f6f8 25%,#f5f6f8f5 34%,#f5f6f8a6 51%,transparent 75%),
+                linear-gradient(#f5f6f8e0,transparent 34%,transparent 63%,#f5f6f8f0);
+}
+[data-theme="claro"] body {
+    --bg: #f5f6f8;
+    --ink: #141920;
+    --muted: #434e5d;
+    --surface: #ffffffed;
+    --line: #aeb7c2;
+    --link: #b22e17;
+    --focus: #c83a20;
+    --red: #aa271e;
+}
+[data-theme="claro"] .daylight { opacity: 1; }
+[data-theme="claro"] body:after { opacity: 0; }
+[data-theme="claro"] .tag { color: var(--link); }
+[data-theme="claro"] .field:focus-within { background: white; }
+[data-theme="claro"] .error-msg { color: var(--red); background: #ffe4df; }
+[data-theme="claro"] footer { color: #253141; }
+[data-theme="claro"] footer g { stroke: #475260; }
+@media (max-width:900px) {
+    .daylight { background: linear-gradient(90deg,#f5f6f8 12%,#f5f6f8ef 52%,#f5f6f839); }
+}
+@media (max-width:680px) {
+    .daylight { background: linear-gradient(#f5f6f8fa,transparent 42%,#f5f6f8 93%); }
+    .login-tools, .clock { gap: 8px; }
+    header time { letter-spacing: 1px; }
+}
+@media (max-width:370px) {
+    .brand svg { width: 32px; }
+    .brand { font-size: 23px; }
+    .clock i { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+    html.theme-changing body .daylight, html.theme-changing body:after { transition: opacity .4s ease; }
 }

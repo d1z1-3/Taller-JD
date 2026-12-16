@@ -5,8 +5,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Taller JD · {{ user.rol.nombre }}</title>
-  <link rel="stylesheet" href="{% static 'seguridad/apex.css' %}">
-  <link rel="stylesheet" href="{% static 'seguridad/panel.css' %}{% block version_panel_css %}{% endblock %}">
+  <script src="{% static 'seguridad/tema.js' %}?v=tema2"></script>
+  <link rel="stylesheet" href="{% static 'seguridad/apex.css' %}?v=tema2">
+  <link rel="stylesheet" href="{% static 'seguridad/panel.css' %}?v=tema2{% block version_panel_css %}{% endblock %}">
   <script defer src="{% static 'seguridad/panel.js' %}"></script>
 </head>
 <body>
@@ -48,6 +49,7 @@
     <header>
       <b>Panel de gestión</b>
       <div class="account">
+        {% include "seguridad/tema.html" %}
         <div class="identity"><strong>{{ user.username }}</strong>{{ user.rol.nombre }}</div>
         <details class="profile">
           <summary aria-label="Opciones de {{ user.username }}"><span class="avatar" aria-hidden="true">{{ user.username|first|upper }}</span></summary>

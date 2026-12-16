@@ -477,3 +477,22 @@ class SeguridadPerfilTests(TestCase):
             respuesta = self.client.get("/dashboard/")
             self.assertContains(respuesta, visible)
             self.assertNotContains(respuesta, excluido)
+
+
+    def test_accion_de_bienvenida_por_rol(self):
+        for nombre, rol, staff, destino in [
+            ("adminjd", "Administrador", True, "/admin/"),
+            ("sinpanel", "Administrador", False, "/dashboard/permisos/"),
+            ("recepcion", "Recepcionista", False, "/dashboard/clientes/nuevo/"),
+            ("taller", "Mecánico", False, "#modulo-mis-ordenes"),
+            ("propietario", "Cliente", False, "#modulo-mis-vehiculos"),
+        ]:
+            with self.subTest(rol=rol, staff=staff):
+                self.client.force_login(cuenta(nombre, rol, is_staff=staff))
+                panel = self.client.get("/dashboard/").content.decode()
+                bienvenida = panel.split('<section class="hero">')[1].split('</section>')[0]
+                self.assertIn(f'href="{destino}"', bienvenida)
+                self.assertEqual(bienvenida.count('<a '), 1)
+                self.assertEqual(panel.count('href="/admin/"'), int(staff))
+                if destino.startswith("#"):
+                    self.assertIn(f'<details id="{destino[1:]}"', panel)

@@ -32,3 +32,55 @@
     font-display: swap;
     src: url("apex/Manrope-ExtraBold.ttf") format("truetype");
 }
+
+
+:root { color-scheme: dark; }
+:root[data-theme="claro"] { color-scheme: light; }
+
+button.theme-switch:not([hidden]) {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    border: 1px solid #895439;
+    border-radius: 50%;
+    background: #35241f;
+    color: #ffac66;
+    cursor: pointer;
+}
+[data-theme="claro"] button.theme-switch {
+    background: #edf1ff;
+    color: #304782;
+    border-color: #adbcdf;
+}
+html[data-theme] button.theme-switch:hover {
+    border-color: var(--accent);
+    color: var(--link, #ff826b);
+}
+.theme-switch svg {
+    grid-area: 1 / 1;
+    width: 21px;
+    height: 21px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.theme-switch .moon, [data-theme="claro"] .theme-switch .sun {
+    opacity: 0;
+    transform: rotate(-85deg) scale(.45);
+}
+[data-theme="claro"] .theme-switch .moon {
+    opacity: 1;
+    transform: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .theme-switch svg { transition: opacity .26s ease, transform .4s ease; }
+    html.theme-changing body, html.theme-changing body :where(*:not(svg)) {
+        transition: color .38s ease, background-color .38s ease, border-color .38s ease, box-shadow .38s ease;
+    }
+}

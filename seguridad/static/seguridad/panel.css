@@ -1,6 +1,5 @@
-/* Apex Night */
+/* Apex */
 :root {
-  color-scheme: dark;
   --bg: #0c0e11;
   --box: #16191e;
   --line: #2c3037;
@@ -9,6 +8,14 @@
   --accent: #ff583c;
   --link: #ff866e;
   --radius: 12px;
+}
+[data-theme="claro"] {
+  --bg: #f2f4f7;
+  --box: #fff;
+  --line: #d9dfe6;
+  --text: #151a22;
+  --muted: #515d70;
+  --link: #b42e18;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -309,4 +316,39 @@ tbody tr:hover { background: #ffffff04; }
   .panel .scroll td[colspan] { grid-column: 1/-1; white-space: normal; text-align: left; }
   thead th { letter-spacing: .4px; }
   table { font-size: 13px; }
+}
+
+/* El contraste sobre la fotografía se conserva en ambos modos. */
+.hero { color: white; }
+.hero .crumb { color: #ff866e; }
+[data-theme="claro"] aside { background-color: var(--box); }
+[data-theme="claro"] :is(.brand, .identity strong, .profile-list > *, aside nav > a, aside summary, aside details a, .secondary) {
+  color: var(--text);
+}
+[data-theme="claro"] :is(aside nav a, aside summary, .profile-list a, .secondary):hover {
+  background-color: #edf0f5;
+  color: var(--text);
+}
+[data-theme="claro"] aside nav [aria-current] { color: #a72914; background-color: #ffede8; }
+[data-theme="claro"] .profile-list {
+  background-color: var(--box);
+  border-color: var(--line);
+  box-shadow: 0 14px 35px #16243622;
+}
+[data-theme="claro"] .profile-list form { color: var(--link); }
+[data-theme="claro"] :is(a, button):not(.button, .secondary, .shortcuts a):hover { color: #962410; }
+[data-theme="claro"] :is(input:not([type="hidden"]), select) {
+  background-color: #fafbfd;
+  border-color: #aeb8c5;
+}
+[data-theme="claro"] input::placeholder { color: #5a6575; }
+[data-theme="claro"] input[aria-invalid] { border-color: #ba3429; }
+[data-theme="claro"] :is(.errorlist, .cliente-desactivar) { color: #ad2d22; }
+[data-theme="claro"] .cliente-desactivar:hover { background-color: #ffebe7; color: #932016; }
+[data-theme="claro"] thead th { background-color: #f6f7fa; }
+[data-theme="claro"] tbody tr:hover { background-color: #fafbfd; }
+[data-theme="claro"] .active td:nth-child(3) { color: #106345; }
+@media (max-width:400px) {
+  .account { gap: 8px; }
+  .identity strong { max-width: 32vw; }
 }

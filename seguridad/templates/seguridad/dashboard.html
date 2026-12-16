@@ -4,8 +4,16 @@
   <p class="crumb">Panel principal</p>
   <h1>Hola, {{ user.username }}<em>.</em></h1>
   <p>{{ user.rol.descripcion }}</p>
-  {% if puede_registrar_clientes %}
+  {% if user.rol.nombre == "Administrador" and puede_abrir_admin %}
+    <a class="button" href="{% url 'admin:index' %}">{% include 'seguridad/icon.html' with name='admin' %} Ir al panel de administración de Django</a>
+  {% elif user.rol.nombre == "Administrador" and puede_ver_permisos %}
+    <a class="button" href="{% url 'permisos' %}">{% include 'seguridad/icon.html' with name='key' %} Consultar permisos del taller</a>
+  {% elif user.rol.nombre == "Recepcionista" and puede_registrar_clientes %}
     <a class="button" href="{% url 'clientes:nuevo' %}">{% include 'seguridad/icon.html' with name='plus' %} Registrar cliente</a>
+  {% elif user.rol.nombre == "Mecánico" %}
+    <a class="button" href="#modulo-mis-ordenes" data-modulo="modulo-mis-ordenes">{% include 'seguridad/icon.html' with name='order' %} Abrir menú de mis órdenes</a>
+  {% elif user.rol.nombre == "Cliente" %}
+    <a class="button" href="#modulo-mis-vehiculos" data-modulo="modulo-mis-vehiculos">{% include 'seguridad/icon.html' with name='car' %} Abrir menú de mis vehículos</a>
   {% else %}
     <a class="button" href="{% url 'seguridad_cuenta' %}">{% include 'seguridad/icon.html' with name='shield' %} Seguridad de mi cuenta</a>
   {% endif %}
@@ -34,11 +42,11 @@
       </a>
     {% endif %}
   {% endfor %}
-  {% if puede_ver_permisos %}
-    <a href="{% url 'permisos' %}">{% include 'seguridad/icon.html' with name='key' %} Consultar permisos del taller</a>
+  {% if user.rol.nombre == "Administrador" and puede_registrar_clientes %}
+    <a href="{% url 'clientes:nuevo' %}">{% include 'seguridad/icon.html' with name='plus' %} Registrar cliente</a>
   {% endif %}
-  {% if puede_abrir_admin %}
-    <a href="{% url 'admin:index' %}">{% include 'seguridad/icon.html' with name='admin' %} Ir al panel de administración de Django</a>
+  {% if puede_ver_permisos and puede_abrir_admin or puede_ver_permisos and user.rol.nombre != "Administrador" %}
+    <a href="{% url 'permisos' %}">{% include 'seguridad/icon.html' with name='key' %} Consultar permisos del taller</a>
   {% endif %}
   <a href="{% url 'seguridad_cuenta' %}#actividad">{% include 'seguridad/icon.html' with name='shield' %} Actividad de mi cuenta</a>
 </div>
